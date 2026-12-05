@@ -121,3 +121,21 @@ Para conferir: painel da loja → **Configurações → Testar envio de e-mail**
 O site foi feito para gastar pouco: páginas de produto ficam em cache e só o carrinho, o frete, o checkout e o
 painel usam o servidor. Se um dia os 300 créditos do mês acabarem, o site pausa até o mês seguinte — sinal de que
 as vendas cresceram e vale o plano pago (a partir de US$ 9/mês). Acompanhe em **Netlify → Usage**.
+
+## Vender mais sem custo
+
+- **Google Shopping (listagens gratuitas):** em merchants.google.com, verifique o site e adicione o feed
+  `https://simumed.com.br/feed/google.xml`. Ele traz só os produtos que dá para comprar no site (com preço e foto)
+  e se atualiza sozinho a cada hora.
+- **Perfil da Empresa no Google:** business.google.com, com endereço, telefone e fotos.
+- **Compras públicas:** CAUFESP/BEC (estado de SP: USP, Unicamp, Unesp, ETECs, FATECs, hospitais estaduais) e
+  SICAF/Compras.gov.br (federais: UNIFESP, institutos federais). Os dois cadastros são gratuitos.
+
+## Segurança (resumo)
+
+- Cabeçalhos: HSTS, CSP (mais flexível só no checkout e no pedido, por causa do antifraude do Mercado Pago),
+  X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy.
+- Painel: sessão assinada, trava de 10 senhas erradas por IP (ou 20 por e-mail) a cada 15 minutos, guardada no banco;
+  trocar a senha derruba as sessões abertas em outros aparelhos.
+- LGPD: política de privacidade completa em /privacidade; o painel apaga orçamentos a pedido do titular; o assistente
+  do site não guarda conversas.
