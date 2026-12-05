@@ -34,11 +34,21 @@ if (items.length === 0) {
 
 const PUBLIC = "data/catalogo.json";
 const PRIVATE = "data/private/custos.json";
-type Costs = Record<string, { supplierCode: string; costCents: number; supplierUrl?: string | null }>;
+type Costs = Record<
+  string,
+  {
+    supplierCode: string; costCents: number; supplierUrl?: string | null;
+    availability?: string; leadTimeDays?: number | null; weightKg?: number; lengthCm?: number; widthCm?: number; heightCm?: number;
+    name?: string; previousName?: string;
+  }
+>;
 const previousCosts: Costs = existsSync(PRIVATE) ? JSON.parse(readFileSync(PRIVATE, "utf8")) : {};
 const skuBySupplier = new Map(Object.entries(previousCosts).map(([sku, v]) => [v.supplierCode, sku]));
 let nextSku = Object.keys(previousCosts).reduce((max, sku) => Math.max(max, Number(sku.slice(3)) || 0), 0) + 1;
 
+type PublicItem = { sku: string; slug: string; name: string };
+const previousCatalog: PublicItem[] = existsSync(PUBLIC) ? JSON.parse(readFileSync(PUBLIC, "utf8")) : [];
+const previousBySku = new Map(previousCatalog.map((c) => [c.sku, c]));
 const usedSlugs = new Set<string>();
 const catalog: unknown[] = [];
 const costs: Costs = { ...previousCosts };
@@ -48,7 +58,9 @@ let onRequest = 0;
 for (const it of items) {
   const sku = skuBySupplier.get(it.supplierCode) ?? `SM-${String(nextSku++).padStart(4, "0")}`;
   const name = normalizeProductName(it.rawName);
-  let slug = slugify(name);
+  const prev = previousBySku.get(sku);
+  // produto existente mantém o endereço (slug); só produtos novos ganham slug a partir do nome
+  let slug = prev?.slug ?? slugify(name);
   for (let n = 2; usedSlugs.has(slug); n++) slug = `${slugify(name)}-${n}`;
   usedSlugs.add(slug);
   const cat = categoryFor(it.categoryPath);
@@ -73,7 +85,12 @@ for (const it of items) {
     warrantyDays: it.warrantyDays,
     ncm: it.ncm,
   });
-  costs[sku] = { supplierCode: it.supplierCode, costCents: it.costCents, supplierUrl: it.supplierUrl };
+  costs[sku] = {
+    supplierCode: it.supplierCode, costCents: it.costCents, supplierUrl: it.supplierUrl,
+    availability: it.availability, leadTimeDays: it.leadTimeDays,
+    weightKg: it.weightKg, lengthCm: it.lengthCm, widthCm: it.widthCm, heightCm: it.heightCm,
+    name, ...(prev && prev.name !== name ? { previousName: prev.name } : {}),
+  };
 }
 
 mkdirSync("data/private", { recursive: true });
