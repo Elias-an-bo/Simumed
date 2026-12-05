@@ -11,15 +11,20 @@ const MP = [
   "https://*.mlstatic.com",
 ];
 
-export function buildCsp({ dev }: { dev: boolean }): string {
+/**
+ * `payment`: checkout e página do pedido. O Mercado Pago não publica a lista de domínios do antifraude
+ * e do 3DS, então ali scripts/conexões/frames aceitam qualquer origem HTTPS (as demais travas continuam).
+ */
+export function buildCsp({ dev, payment = false }: { dev: boolean; payment?: boolean }): string {
+  const ext = payment ? ["https:"] : [];
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
-    "script-src": ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : []), "https://sdk.mercadopago.com", ...MP],
+    "script-src": ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : []), "https://sdk.mercadopago.com", ...MP, ...ext],
     "style-src": ["'self'", "'unsafe-inline'", ...MP],
-    "img-src": ["'self'", "data:", "blob:", ...MP],
+    "img-src": ["'self'", "data:", "blob:", ...MP, ...ext],
     "font-src": ["'self'", "data:", ...MP],
-    "connect-src": ["'self'", "https://api.mercadopago.com", "https://viacep.com.br", ...MP, ...(dev ? ["ws:"] : [])],
-    "frame-src": ["'self'", ...MP],
+    "connect-src": ["'self'", "https://api.mercadopago.com", "https://viacep.com.br", ...MP, ...ext, ...(dev ? ["ws:"] : [])],
+    "frame-src": ["'self'", ...MP, ...ext],
     "worker-src": ["'self'", "blob:"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],

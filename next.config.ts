@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 import { buildCsp } from "./src/lib/security/csp";
 
-const csp = buildCsp({ dev: process.env.NODE_ENV === "development" });
+const dev = process.env.NODE_ENV === "development";
+const csp = buildCsp({ dev });
+const paymentCsp = buildCsp({ dev, payment: true });
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -19,11 +21,14 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(self), usb=(), interest-cohort=()" },
-          { key: "Content-Security-Policy", value: csp },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
           { key: "X-DNS-Prefetch-Control", value: "on" },
         ],
       },
+      // uma CSP por página (duas no mesmo response se somariam e travariam o pagamento)
+      { source: "/((?!checkout|pedido/).*)", headers: [{ key: "Content-Security-Policy", value: csp }] },
+      { source: "/checkout", headers: [{ key: "Content-Security-Policy", value: paymentCsp }] },
+      { source: "/pedido/:path*", headers: [{ key: "Content-Security-Policy", value: paymentCsp }] },
       { source: "/fotos/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];
   },
