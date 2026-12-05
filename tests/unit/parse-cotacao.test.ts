@@ -80,6 +80,16 @@ describe("inferCategoryPath", () => {
     expect(inferCategoryPath("KIT C/ 80 LAMINAS PREPARADAS")).toEqual(["laminas-preparadas", ""]);
     expect(inferCategoryPath("COISA DESCONHECIDA")).toEqual(["outros", ""]);
   });
+  it("anatomia de animais, pelve e acessórios de microscópio da cotação 72157", () => {
+    expect(inferCategoryPath("ANATOMIA DO CAVALO")).toEqual(["anatomia-veterinaria", ""]);
+    expect(inferCategoryPath("ANTOMIA DA VACA EM 12 PARTES")).toEqual(["anatomia-veterinaria", ""]);
+    expect(inferCategoryPath("ANATOMIA PELE DO CACHORRO")).toEqual(["anatomia-veterinaria", ""]);
+    expect(inferCategoryPath("PELVE FEMININA EM ACRILICO")).toEqual(["modelos-anatomicos", "pelve"]);
+    expect(inferCategoryPath("SETA INDICADORA OCULARES MICROSCOPIOS")).toEqual(["microscopios", "acessorios"]);
+    expect(inferCategoryPath("SISTEMA UNIVERSAL DE CAMPO ESCURO A SECO PARA MICROSCOPIO BIOLOGICO")).toEqual(["microscopios", "acessorios"]);
+    expect(inferCategoryPath("SISTEMA DE POLARIZACAO PARA MICROSCOPIO BIOLOGICO")).toEqual(["microscopios", "acessorios"]);
+    expect(inferCategoryPath("MICROSCOPIO BIOLOG TRINOCULAR C/OPTICA PLANA")).toEqual(["microscopios", "biologico-binocular"]);
+  });
 });
 
 describe("categoryFor", () => {

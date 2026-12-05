@@ -33,7 +33,9 @@ const ACCENTS: Record<string, string> = {
   atomica: "atômica", orbitas: "órbitas", orbital: "orbital", aumento: "aumento", visualizacao: "visualização",
   ossea: "óssea", osseo: "ósseo", ossos: "ossos", mitose: "mitose", meiose: "meiose", genetica: "genética",
   embriao: "embrião", biolog: "biológico", aument: "aumento", ilum: "iluminação", inf: "infinita",
-  cabeca: "cabeça", pescoco: "pescoço", esteroscopico: "estereoscópico", fecundacao: "fecundação", reproducao: "reprodução", reprodutor: "reprodutor", orbitais: "orbitais",
+  cabeca: "cabeça", pescoco: "pescoço", esteroscopico: "estereoscópico",
+  microscopios: "microscópios", antomia: "anatomia", acrilico: "acrílico", planacromatica: "planacromática",
+  oleo: "óleo", polarizacao: "polarização", fecundacao: "fecundação", reproducao: "reprodução", reprodutor: "reprodutor", orbitais: "orbitais",
 };
 
 /** Gera slug de URL: sem acentos, minúsculo, hífens. */

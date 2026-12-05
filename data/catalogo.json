@@ -3922,9 +3922,12 @@
   {
     "sku": "SM-0309",
     "slug": "pelve-feminina-em-acrilico",
-    "name": "Pelve feminina em acrilico",
-    "category": "outros",
-    "subcategory": null,
+    "name": "Pelve feminina em acrílico",
+    "category": "modelos-anatomicos",
+    "subcategory": {
+      "slug": "esqueletos-e-ossos",
+      "name": "Esqueletos e ossos"
+    },
     "availability": "IN_STOCK",
     "leadTimeDays": null,
     "lengthCm": 33,
@@ -5379,7 +5382,7 @@
     "sku": "SM-0310",
     "slug": "anatomia-pele-do-cachorro",
     "name": "Anatomia pele do cachorro",
-    "category": "outros",
+    "category": "anatomia-veterinaria",
     "subcategory": null,
     "availability": "IN_STOCK",
     "leadTimeDays": null,
@@ -5498,7 +5501,7 @@
     "sku": "SM-0311",
     "slug": "anatomia-do-rato-em-6-partes",
     "name": "Anatomia do rato em 6 partes",
-    "category": "outros",
+    "category": "anatomia-veterinaria",
     "subcategory": null,
     "availability": "IN_STOCK",
     "leadTimeDays": null,
@@ -5515,7 +5518,7 @@
     "sku": "SM-0312",
     "slug": "anatomia-do-sapo",
     "name": "Anatomia do sapo",
-    "category": "outros",
+    "category": "anatomia-veterinaria",
     "subcategory": null,
     "availability": "IN_STOCK",
     "leadTimeDays": null,
@@ -5531,8 +5534,8 @@
   {
     "sku": "SM-0313",
     "slug": "antomia-da-vaca-em-12-partes",
-    "name": "Antomia da vaca em 12 partes",
-    "category": "outros",
+    "name": "Anatomia da vaca em 12 partes",
+    "category": "anatomia-veterinaria",
     "subcategory": null,
     "availability": "IN_STOCK",
     "leadTimeDays": null,
@@ -5549,7 +5552,7 @@
     "sku": "SM-0314",
     "slug": "anatomia-do-cavalo",
     "name": "Anatomia do cavalo",
-    "category": "outros",
+    "category": "anatomia-veterinaria",
     "subcategory": null,
     "availability": "IN_STOCK",
     "leadTimeDays": null,
@@ -6045,7 +6048,7 @@
   {
     "sku": "SM-0319",
     "slug": "objetiva-planacromatica-infinita-com-aumento-de-4x",
-    "name": "Objetiva planacromatica infinita com aumento de 4X",
+    "name": "Objetiva planacromática infinita com aumento de 4X",
     "category": "microscopios",
     "subcategory": {
       "slug": "acessorios-para-microscopios",
@@ -6065,7 +6068,7 @@
   {
     "sku": "SM-0320",
     "slug": "objetiva-planacromatica-infinita-com-aumento-de-10x",
-    "name": "Objetiva planacromatica infinita com aumento de 10X",
+    "name": "Objetiva planacromática infinita com aumento de 10X",
     "category": "microscopios",
     "subcategory": {
       "slug": "acessorios-para-microscopios",
@@ -6085,7 +6088,7 @@
   {
     "sku": "SM-0321",
     "slug": "objetiva-planacromatica-infinita-com-aumento-de-40x",
-    "name": "Objetiva planacromatica infinita com aumento de 40X",
+    "name": "Objetiva planacromática infinita com aumento de 40X",
     "category": "microscopios",
     "subcategory": {
       "slug": "acessorios-para-microscopios",
@@ -6105,7 +6108,7 @@
   {
     "sku": "SM-0322",
     "slug": "objetiva-planacromatica-infinita-com-aumento-de-60x",
-    "name": "Objetiva planacromatica infinita com aumento de 60X",
+    "name": "Objetiva planacromática infinita com aumento de 60X",
     "category": "microscopios",
     "subcategory": {
       "slug": "acessorios-para-microscopios",
@@ -6125,7 +6128,7 @@
   {
     "sku": "SM-0323",
     "slug": "objetiva-planacromatica-infinita-com-aumento-de-100x",
-    "name": "Objetiva planacromatica infinita com aumento de 100X",
+    "name": "Objetiva planacromática infinita com aumento de 100X",
     "category": "microscopios",
     "subcategory": {
       "slug": "acessorios-para-microscopios",
@@ -6148,8 +6151,8 @@
     "name": "Sistema universal de campo escuro a seco para microscópio biológico",
     "category": "microscopios",
     "subcategory": {
-      "slug": "microscopios-biologicos",
-      "name": "Microscópios biológicos"
+      "slug": "acessorios-para-microscopios",
+      "name": "Acessórios"
     },
     "availability": "IN_STOCK",
     "leadTimeDays": null,
@@ -6165,11 +6168,11 @@
   {
     "sku": "SM-0325",
     "slug": "sistema-universal-de-campo-escuro-a-oleo-para-microscopio-biologico",
-    "name": "Sistema universal de campo escuro a oleo para microscópio biológico",
+    "name": "Sistema universal de campo escuro a óleo para microscópio biológico",
     "category": "microscopios",
     "subcategory": {
-      "slug": "microscopios-biologicos",
-      "name": "Microscópios biológicos"
+      "slug": "acessorios-para-microscopios",
+      "name": "Acessórios"
     },
     "availability": "IN_STOCK",
     "leadTimeDays": null,
@@ -6185,11 +6188,11 @@
   {
     "sku": "SM-0326",
     "slug": "sistema-de-polarizacao-para-microscopio-biologico",
-    "name": "Sistema de polarizacao para microscópio biológico",
+    "name": "Sistema de polarização para microscópio biológico",
     "category": "microscopios",
     "subcategory": {
-      "slug": "microscopios-biologicos",
-      "name": "Microscópios biológicos"
+      "slug": "acessorios-para-microscopios",
+      "name": "Acessórios"
     },
     "availability": "IN_STOCK",
     "leadTimeDays": null,
@@ -6208,8 +6211,8 @@
     "name": "Sistema universal de contraste de fase para microscópio biológico",
     "category": "microscopios",
     "subcategory": {
-      "slug": "microscopios-biologicos",
-      "name": "Microscópios biológicos"
+      "slug": "acessorios-para-microscopios",
+      "name": "Acessórios"
     },
     "availability": "IN_STOCK",
     "leadTimeDays": null,
@@ -6345,9 +6348,12 @@
   {
     "sku": "SM-0328",
     "slug": "seta-indicadora-oculares-microscopios",
-    "name": "Seta indicadora oculares microscopios",
-    "category": "outros",
-    "subcategory": null,
+    "name": "Seta indicadora oculares microscópios",
+    "category": "microscopios",
+    "subcategory": {
+      "slug": "acessorios-para-microscopios",
+      "name": "Acessórios"
+    },
     "availability": "IN_STOCK",
     "leadTimeDays": null,
     "lengthCm": 20,

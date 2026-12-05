@@ -36,6 +36,12 @@ describe("normalizeProductName", () => {
     );
     expect(normalizeProductName("CABECA EM DISCO SECCIONADA")).toBe("Cabeça em disco seccionada");
   });
+  it("corrige acentos e erros de digitação da cotação 72157", () => {
+    expect(normalizeProductName("SETA INDICADORA OCULARES MICROSCOPIOS")).toBe("Seta indicadora oculares microscópios");
+    expect(normalizeProductName("ANTOMIA DA VACA EM 12 PARTES")).toBe("Anatomia da vaca em 12 partes");
+    expect(normalizeProductName("PELVE FEMININA EM ACRILICO")).toBe("Pelve feminina em acrílico");
+    expect(normalizeProductName("SISTEMA DE POLARIZACAO A OLEO")).toBe("Sistema de polarização a óleo");
+  });
   it("junta espaços repetidos", () => {
     expect(normalizeProductName("  KIT   TRAUMA  ")).toBe("Kit trauma");
   });

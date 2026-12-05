@@ -44,14 +44,19 @@ export const getCategoryTree = cache(async () => {
       _count: { select: { products: { where: { active: true } } } },
     },
   });
-  return parents.map((p) => ({
-    id: p.id,
-    slug: p.slug,
-    name: p.name,
-    description: p.description,
-    count: p._count.products + p.children.reduce((s, c) => s + c._count.products, 0),
-    children: p.children.map((c) => ({ id: c.id, slug: c.slug, name: c.name, count: c._count.products })),
-  }));
+  // categorias sem produtos ativos não aparecem no menu nem nas listas
+  return parents
+    .map((p) => ({
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      description: p.description,
+      count: p._count.products + p.children.reduce((s, c) => s + c._count.products, 0),
+      children: p.children
+        .filter((c) => c._count.products > 0)
+        .map((c) => ({ id: c.id, slug: c.slug, name: c.name, count: c._count.products })),
+    }))
+    .filter((p) => p.count > 0);
 });
 
 export type CategoryNode = Awaited<ReturnType<typeof getCategoryTree>>[number];
