@@ -39,7 +39,15 @@ deve ser enviada por chat ou e-mail: elas vão direto nos painéis de cada servi
 1. Entre em **melhorenvio.com.br** → **Integrações → Permissões de acesso** → **Gerar novo token**.
 2. Marque as permissões de cálculo de frete (`shipping-calculate`) e copie o token.
 
-## 4. E-mail — Resend
+## 4. E-mail automático
+
+**Opção usada na Simumed: e-mail da Hostinger (SMTP).** Variáveis na Netlify:
+`EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.hostinger.com`, `SMTP_PORT=465`, `SMTP_USER=comercial@simumed.com.br`,
+`SMTP_PASS` = a senha **da caixa de e-mail** (a mesma do webmail, não a do painel da Hostinger),
+`EMAIL_FROM=Simumed <comercial@simumed.com.br>`, `STORE_NOTIFY_EMAIL=comercial@simumed.com.br`.
+Para conferir: painel da loja → **Configurações → Testar envio de e-mail** (mostra o motivo se falhar).
+
+**Alternativa: Resend**
 
 1. Crie uma conta em **resend.com** → **Domains → Add domain** → `simumed.com.br`.
 2. O Resend mostra alguns registros DNS (TXT/MX). Adicione-os no registro.br (passo 6) e clique em **Verify**.
