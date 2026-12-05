@@ -6,7 +6,7 @@ const secret = "segredo-de-teste-com-pelo-menos-32-caracteres!";
 describe("sessão do painel", () => {
   it("token válido devolve o id do administrador", async () => {
     const token = await signSession("admin-1", secret, 3600);
-    expect(await verifySession(token, secret)).toEqual({ adminId: "admin-1" });
+    expect(await verifySession(token, secret)).toEqual({ adminId: "admin-1", version: 0 });
   });
   it("token adulterado é rejeitado", async () => {
     const token = await signSession("admin-1", secret, 3600);
@@ -24,5 +24,9 @@ describe("sessão do painel", () => {
     expect(await verifySession(token, "outro-segredo-com-mais-de-32-caracteres!!")).toBeNull();
     expect(await verifySession("lixo", secret)).toBeNull();
     expect(await verifySession(undefined, secret)).toBeNull();
+  });
+  it("carrega a versão da sessão (troca de senha derruba sessões antigas)", async () => {
+    const token = await signSession("admin-1", secret, 3600, 4);
+    expect(await verifySession(token, secret)).toEqual({ adminId: "admin-1", version: 4 });
   });
 });

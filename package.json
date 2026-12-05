@@ -52,5 +52,8 @@
     "typescript": "^5.9.3",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^5.1.1"
+  },
+  "overrides": {
+    "effect": "^3.22.6"
   }
 }

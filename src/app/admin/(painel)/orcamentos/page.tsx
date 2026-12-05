@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { AdminTitle, QuoteStatusBadge, QUOTE_STATUS_LABEL, QUOTE_TYPE_SHORT, Tabs, fmtDate } from "@/components/admin/ui";
+import { AdminTitle, Notice, QuoteStatusBadge, QUOTE_STATUS_LABEL, QUOTE_TYPE_SHORT, Tabs, fmtDate } from "@/components/admin/ui";
 import { prisma } from "@/lib/db";
 
-export default async function QuotesPage({ searchParams }: { searchParams: Promise<{ status?: string; tipo?: string }> }) {
-  const { status, tipo } = await searchParams;
+export default async function QuotesPage({ searchParams }: { searchParams: Promise<{ status?: string; tipo?: string; excluido?: string }> }) {
+  const { status, tipo, excluido } = await searchParams;
   const st = status && status in QUOTE_STATUS_LABEL ? (status as keyof typeof QUOTE_STATUS_LABEL) : undefined;
   const tp = tipo && tipo in QUOTE_TYPE_SHORT ? (tipo as keyof typeof QUOTE_TYPE_SHORT) : undefined;
   const quotes = await prisma.quoteRequest.findMany({
@@ -19,6 +19,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <AdminTitle title="Orçamentos, manutenção e contatos" />
+      {excluido && <Notice>Solicitação e dados pessoais apagados.</Notice>}
       <Tabs active={tp ?? "all"} items={[{ key: "all", href: q({ tipo: undefined }), label: "Todos os tipos" }, ...Object.entries(QUOTE_TYPE_SHORT).map(([k, v]) => ({ key: k, href: q({ tipo: k }), label: v }))]} />
       <Tabs active={st ?? "all"} items={[{ key: "all", href: q({ status: undefined }), label: "Qualquer status" }, ...Object.entries(QUOTE_STATUS_LABEL).map(([k, v]) => ({ key: k, href: q({ status: k }), label: v }))]} />
       <div className="card overflow-x-auto">

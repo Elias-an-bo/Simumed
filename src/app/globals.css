@@ -102,4 +102,8 @@
   .prose-simumed ul { list-style: disc; padding-left: 1.25rem; }
   .prose-simumed ol { list-style: decimal; padding-left: 1.25rem; }
   .prose-simumed a { color: var(--color-brand); text-decoration: underline; }
+  .prose-simumed .table-scroll { overflow-x: auto; margin: 0 0 1rem; }
+  .prose-simumed table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: .9rem; }
+  .prose-simumed th, .prose-simumed td { border-bottom: 1px solid var(--color-line); padding: .6rem .5rem; text-align: left; vertical-align: top; }
+  .prose-simumed th { font-weight: 700; color: var(--color-navy); background: var(--color-surface); }
 }

@@ -243,9 +243,22 @@ model QuoteItem {
 }
 
 model AdminUser {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  name         String
-  passwordHash String
-  createdAt    DateTime @default(now())
+  id             String   @id @default(cuid())
+  email          String   @unique
+  name           String
+  passwordHash   String
+  /// aumenta a cada troca de senha; sessões com versão antiga deixam de valer
+  sessionVersion Int      @default(0)
+  createdAt      DateTime @default(now())
+}
+
+/// Senhas erradas no painel (para travar força bruta). O e-mail fica só como hash; apagadas após 1 dia.
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  ip        String
+  email     String
+  createdAt DateTime @default(now())
+
+  @@index([ip, createdAt])
+  @@index([email, createdAt])
 }

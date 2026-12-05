@@ -4,7 +4,8 @@ import { AdminTitle, Notice, QuoteStatusBadge, QUOTE_STATUS_LABEL, QUOTE_TYPE_SH
 import { prisma } from "@/lib/db";
 import { formatDocument } from "@/lib/documents";
 import { formatBRL } from "@/lib/money";
-import { updateQuoteAction } from "../../../actions";
+import { deleteQuoteAction, updateQuoteAction } from "../../../actions";
+import { DeleteQuoteButton } from "@/components/admin/DeleteQuoteButton";
 
 export default async function QuoteDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
@@ -67,6 +68,11 @@ export default async function QuoteDetail({ params, searchParams }: { params: Pr
             <textarea id="qn" name="internalNote" rows={6} defaultValue={q.internalNote ?? ""} className="field" />
             <button className="btn btn-primary" type="submit">Salvar</button>
           </form>
+          <div className="card mt-4 grid gap-2 p-5 text-sm">
+            <h2 className="font-bold">Dados pessoais (LGPD)</h2>
+            <p className="text-muted">Se o cliente pedir a exclusão dos dados dele, apague esta solicitação. Não dá para desfazer.</p>
+            <DeleteQuoteButton action={deleteQuoteAction.bind(null, q.id)} />
+          </div>
         </aside>
       </div>
     </>

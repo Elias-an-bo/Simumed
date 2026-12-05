@@ -5,9 +5,10 @@ export const SESSION_TTL_SECONDS = 7 * 24 * 3600;
 
 const key = (secret: string) => new TextEncoder().encode(secret);
 
-export async function signSession(adminId: string, secret: string, ttlSeconds = SESSION_TTL_SECONDS): Promise<string> {
+/** `version` acompanha AdminUser.sessionVersion: trocar a senha aumenta a versão e derruba as sessões antigas. */
+export async function signSession(adminId: string, secret: string, ttlSeconds = SESSION_TTL_SECONDS, version = 0): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
-  return new SignJWT({})
+  return new SignJWT({ v: version })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(adminId)
     .setIssuedAt(now)
@@ -15,11 +16,15 @@ export async function signSession(adminId: string, secret: string, ttlSeconds = 
     .sign(key(secret));
 }
 
-export async function verifySession(token: string | undefined | null, secret: string): Promise<{ adminId: string } | null> {
+export async function verifySession(
+  token: string | undefined | null,
+  secret: string,
+): Promise<{ adminId: string; version: number } | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, key(secret), { algorithms: ["HS256"] });
-    return payload.sub ? { adminId: payload.sub } : null;
+    const version = typeof payload.v === "number" && Number.isInteger(payload.v) ? payload.v : 0;
+    return payload.sub ? { adminId: payload.sub, version } : null;
   } catch {
     return null;
   }

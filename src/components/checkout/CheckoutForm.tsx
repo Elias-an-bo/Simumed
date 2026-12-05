@@ -394,7 +394,7 @@ export function CheckoutForm({
             <Lock className="size-3.5" aria-hidden /> Pagamento processado em ambiente seguro
           </p>
           <p className="mt-2 text-center text-xs text-muted">
-            Ao finalizar, você concorda com os <Link href="/termos" className="underline">termos</Link> e a <Link href="/trocas-e-devolucoes" className="underline">política de trocas</Link>.
+            Ao finalizar, você concorda com os <Link href="/termos" className="underline">termos</Link> e a <Link href="/trocas-e-devolucoes" className="underline">política de trocas</Link>. Seus dados são usados só para processar e entregar o pedido (<Link href="/privacidade" className="underline">privacidade</Link>).
           </p>
         </div>
       </aside>

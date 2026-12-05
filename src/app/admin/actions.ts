@@ -15,6 +15,7 @@ import { sendOrderShipped } from "@/lib/orders/emails";
 import { deliverEmail } from "@/lib/email/send";
 import { layout, p as para } from "@/lib/email/templates";
 import { ORDER_STATUS_LABEL, type OrderStatusValue } from "@/lib/orders/status";
+import { clearLoginFailures, loginBlocked, recordLoginFailure } from "@/lib/security/login-guard";
 import { clientIp, rateLimit } from "@/lib/security/rate-limit";
 import { deleteStoredImage, saveProductImage } from "@/lib/storage";
 import { slugify } from "@/lib/text";
@@ -30,14 +31,22 @@ let dummyHash: string | undefined;
 export async function loginAction(_prev: { error?: string; email?: string }, fd: FormData): Promise<{ error?: string; email?: string }> {
   const email = str(fd, "email").toLowerCase();
   const ip = clientIp(await headers());
-  if (!rateLimit(`login:${ip}`, 8, 15 * 60_000)) return { error: "Muitas tentativas. Aguarde 15 minutos.", email };
+  const blocked = { error: "Muitas tentativas. Aguarde 15 minutos.", email };
+  // barreira rápida em memória + trava persistente no banco (vale entre instâncias)
+  if (!rateLimit(`login:${ip}`, 10, 15 * 60_000)) return blocked;
+  if (await loginBlocked(ip, email)) return blocked;
   const password = String(fd.get("password") ?? "");
+  if (password.length > 200) return { error: "E-mail ou senha incorretos.", email };
   const admin = await prisma.adminUser.findUnique({ where: { email } });
   // sem usuário, compara com um hash qualquer para o tempo de resposta não revelar se o e-mail existe
   dummyHash ??= await bcrypt.hash("senha-inexistente", 12);
   const ok = await bcrypt.compare(password, admin?.passwordHash ?? dummyHash);
-  if (!admin || !ok) return { error: "E-mail ou senha incorretos.", email };
-  await createSession(admin.id);
+  if (!admin || !ok) {
+    await recordLoginFailure(ip, email);
+    return { error: "E-mail ou senha incorretos.", email };
+  }
+  await clearLoginFailures(ip, email);
+  await createSession(admin.id, admin.sessionVersion);
   redirect("/admin");
 }
 
@@ -53,7 +62,13 @@ export async function changePasswordAction(fd: FormData) {
   const row = await prisma.adminUser.findUniqueOrThrow({ where: { id: admin.id } });
   if (!(await bcrypt.compare(current, row.passwordHash))) redirect("/admin/configuracoes?erro=senha");
   if (next.length < 10) redirect("/admin/configuracoes?erro=senha-curta");
-  await prisma.adminUser.update({ where: { id: admin.id }, data: { passwordHash: await bcrypt.hash(next, 12) } });
+  if (next.length > 200) redirect("/admin/configuracoes?erro=senha-curta");
+  // nova versão de sessão: qualquer outro aparelho logado sai; este recebe uma sessão nova
+  const updated = await prisma.adminUser.update({
+    where: { id: admin.id },
+    data: { passwordHash: await bcrypt.hash(next, 12), sessionVersion: { increment: 1 } },
+  });
+  await createSession(updated.id, updated.sessionVersion);
   redirect("/admin/configuracoes?ok=senha");
 }
 
@@ -103,6 +118,13 @@ export async function updateQuoteAction(quoteId: string, fd: FormData) {
   const status = z.enum(["NEW", "IN_PROGRESS", "ANSWERED", "WON", "LOST"]).parse(str(fd, "status"));
   await prisma.quoteRequest.update({ where: { id: quoteId }, data: { status, internalNote: str(fd, "internalNote").slice(0, 4000) || null } });
   redirect(`/admin/orcamentos/${quoteId}?ok=1`);
+}
+
+/** LGPD: atende pedido de exclusão do titular. Orçamento não gera obrigação fiscal, então pode ser apagado. */
+export async function deleteQuoteAction(quoteId: string) {
+  await requireAdmin();
+  await prisma.quoteRequest.delete({ where: { id: quoteId } });
+  redirect("/admin/orcamentos?excluido=1");
 }
 
 // ---------- produtos ----------
