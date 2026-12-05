@@ -1,44 +1,66 @@
 import Link from "next/link";
-import { ArrowRight, Building2, CreditCard, ShieldCheck, Truck } from "lucide-react";
+import { ArrowRight, Building2, CreditCard, Move3d, ShieldCheck, Truck } from "lucide-react";
+import { Microscope3D } from "@/components/home/Microscope3D";
+import { ProductCarousel3D, type ShowcaseItem } from "@/components/home/ProductCarousel3D";
 import { VitalMonitor } from "@/components/home/VitalMonitor";
 import { ProductGrid } from "@/components/product/ProductCard";
-import { getCategoryCovers, getCategoryTree, getFeaturedProducts } from "@/lib/catalog/queries";
+import { getCategoryCovers, getCategoryTree, getFeaturedProducts, getShowcaseProducts } from "@/lib/catalog/queries";
 import { categoryIcon } from "@/lib/catalog/icons";
+import { sellability } from "@/lib/catalog/sellability";
+import { formatBRL } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
 
 export const revalidate = 3600;
 
 export default async function HomePage() {
-  const [tree, featured, settings, covers] = await Promise.all([
+  const [tree, featured, settings, covers, showcase] = await Promise.all([
     getCategoryTree(),
     getFeaturedProducts(8),
     getSettings(),
     getCategoryCovers(),
+    getShowcaseProducts(12),
   ]);
   const total = tree.reduce((s, c) => s + c.count, 0);
+  const vitrine: ShowcaseItem[] = showcase.map((p) => {
+    const sell = sellability(p, settings);
+    return {
+      href: `/produtos/${p.slug}`,
+      name: p.name,
+      image: p.images[0]?.url ?? null,
+      category: p.category.parent?.name ?? p.category.name,
+      price: sell.mode === "buy" ? formatBRL(p.priceCents) : null,
+      note: sell.mode === "buy" ? (p.availability === "IN_STOCK" ? "Pronta entrega" : "Sob encomenda") : "Sob orçamento",
+    };
+  });
 
   return (
     <>
-      {/* Abertura: o monitor de um centro de simulação */}
+      {/* Abertura: microscópio 3D da marca e o monitor de um centro de simulação */}
       <section className="ecg-paper relative overflow-hidden text-white">
-        <div className="container-site pt-10 md:pt-14">
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-end">
-            <div className="max-w-[780px]">
-              <h1 className="type-wide text-[32px] leading-[1.06] text-white sm:text-[44px] lg:text-[52px]">
+        <div className="container-site pt-8 md:pt-12">
+          <div className="grid items-center gap-2 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8">
+            <div className="max-w-[700px]">
+              <h1 className="type-wide text-[32px] leading-[1.06] text-white sm:text-[44px] lg:text-[48px]">
                 Simuladores, modelos anatômicos e microscópios para o ensino em saúde
               </h1>
-              <p className="mt-5 max-w-[60ch] text-[17px] leading-relaxed text-white/75 md:text-[19px]">
+              <p className="mt-5 max-w-[56ch] text-[17px] leading-relaxed text-white/75 md:text-[19px]">
                 Equipamos escolas de enfermagem e medicina, centros de simulação e hospitais em todo o Brasil, com
                 garantia de 12 meses e manutenção técnica depois da compra.
               </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link href="/produtos" className="btn btn-primary h-12 px-6 text-base lg:h-14">
+                  Ver o catálogo
+                </Link>
+                <Link href="/orcamento" className="btn h-12 border border-white/35 px-6 text-base text-white hover:bg-white/10 lg:h-14">
+                  Pedir orçamento para instituição
+                </Link>
+              </div>
             </div>
-            <div className="flex flex-wrap gap-3 lg:flex-col lg:items-stretch">
-              <Link href="/produtos" className="btn btn-primary h-12 px-6 text-base lg:h-14">
-                Ver o catálogo
-              </Link>
-              <Link href="/orcamento" className="btn h-12 border border-white/35 px-6 text-base text-white hover:bg-white/10 lg:h-14">
-                Pedir orçamento para instituição
-              </Link>
+            <div>
+              <Microscope3D />
+              <p className="hero-hint" aria-hidden="true">
+                <Move3d className="size-4" /> Arraste para girar
+              </p>
             </div>
           </div>
           <div className="mt-8 pb-6 md:mt-10 md:pb-8">
@@ -46,6 +68,27 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Vitrine giratória com fotos reais do catálogo */}
+      {vitrine.length >= 3 && (
+        <section className="showcase-section py-14 md:py-20" aria-labelledby="vitrine-titulo">
+          <div className="container-site relative">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 id="vitrine-titulo" className="type-wide text-[30px] text-white sm:text-[40px]">Vitrine Simumed</h2>
+                <p className="mt-2 max-w-[52ch] text-white/70">Simuladores, modelos anatômicos e microscópios. Arraste ou use as setas.</p>
+              </div>
+              <Link href="/produtos" className="font-semibold text-[var(--color-trace-ecg)] underline-offset-4 hover:underline">
+                Ver os {total} produtos
+              </Link>
+            </div>
+          </div>
+          <div className="relative mt-6 md:mt-8">
+            <span className="showcase-word" aria-hidden="true">simumed</span>
+            <ProductCarousel3D items={vitrine} />
+          </div>
+        </section>
+      )}
 
       {/* O essencial para decidir a compra */}
       <section aria-label="Condições de compra" className="border-b border-line bg-white">

@@ -2,6 +2,7 @@ import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { rankProducts } from "@/lib/assistant/search";
+import { interleave } from "@/lib/showcase/ring";
 
 /** Campos que podem ir para a vitrine. Custo, markup e código do fornecedor nunca saem daqui. */
 export const publicProductSelect = {
@@ -147,6 +148,22 @@ export async function getFeaturedProducts(take = 8): Promise<PublicProduct[]> {
     orderBy: { updatedAt: "desc" },
     take,
   });
+}
+
+/** Vitrine da página inicial: produtos com foto de todas as áreas, destaques primeiro, intercalados por categoria. */
+export async function getShowcaseProducts(max = 12, perCategory = 3): Promise<PublicProduct[]> {
+  const parents = await prisma.category.findMany({ where: { parentId: null }, orderBy: { position: "asc" }, select: { id: true } });
+  const groups = await Promise.all(
+    parents.map((c) =>
+      prisma.product.findMany({
+        where: { active: true, images: { some: {} }, OR: [{ categoryId: c.id }, { category: { parentId: c.id } }] },
+        select: publicProductSelect,
+        orderBy: [{ featured: "desc" }, { priceCents: "desc" }],
+        take: perCategory,
+      }),
+    ),
+  );
+  return interleave(groups.filter((g) => g.length > 0), max);
 }
 
 export async function getRelatedProducts(product: PublicProduct, take = 4): Promise<PublicProduct[]> {

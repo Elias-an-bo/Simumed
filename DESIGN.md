@@ -71,12 +71,27 @@ Regra: no máximo **uma** cor forte por bloco (marca *ou* navy). Âmbar e verde 
 
 ## Movimento
 
-- **Um único momento animado:** o monitor da página inicial (ECG, pletismografia e capnografia varrendo a tela,
-  com a FC piscando a cada QRS). Cores dos canais, só sobre `ink`: ECG `#46D6C2`, pleth `#7CC4FF`, CO₂ `#F5B85C`.
-  Fundo em papel milimetrado de ECG (`.ecg-paper`). Pausa fora da tela e com a aba escondida.
-- Com "reduzir movimento" ligado no sistema, as curvas aparecem paradas e as transições ficam instantâneas.
+A página inicial concentra todo o movimento do site, em três peças, todas sobre `ink`:
+
+- **Microscópio 3D da marca** (abertura, à direita do título): modelado em código com three.js
+  (`src/lib/three/microscope-scene.ts`), sem arquivos de modelo. As peças se encaixam na abertura (1,6 s),
+  depois ele gira devagar, troca de objetiva no revólver a cada 4 s e responde ao arrasto e ao ponteiro.
+  A marca "simumed" vai na frente da base e no braço. O three.js só carrega depois da página pronta
+  (arquivo separado), então não atrasa a abertura do site.
+- **Monitor multiparamétrico** (embaixo da abertura): ECG, pletismografia e capnografia varrendo a tela,
+  com a FC piscando a cada QRS. Cores dos canais: ECG `#46D6C2`, pleth `#7CC4FF`, CO₂ `#F5B85C`.
+  Fundo em papel milimetrado de ECG (`.ecg-paper`).
+- **Vitrine Simumed** (seção seguinte): anel 3D só com CSS (`ProductCarousel3D`), com fotos reais de cada área,
+  girando 6°/s. Arrastar, setas, teclado e botão de pausar; para com o ponteiro em cima ou foco dentro.
+  O cartão da frente ganha contorno teal; atrás, a palavra "simumed" gigante em contorno com um brilho que passa.
+
+Regras:
+
+- Tudo pausa fora da tela e com a aba escondida.
+- Com "reduzir movimento" ligado no sistema: o microscópio aparece parado (ainda gira se arrastar), as curvas
+  ficam paradas, a vitrine não gira sozinha e as transições ficam instantâneas.
 - No resto do site, movimento só em resposta ao usuário: 150–220 ms, `ease-out` (hover do índice de categorias,
-  botões, menus). Sem parallax, carrossel automático ou entrada animada de cada seção.
+  botões, menus). Sem parallax nem entrada animada de cada seção.
 
 ## Voz
 
