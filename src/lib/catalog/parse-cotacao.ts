@@ -30,6 +30,11 @@ function num(text: string, label: string): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+/** O fornecedor às vezes digita gramas no campo de kg (ex.: 7050 para 7,05 kg). Nada do catálogo passa de 300 kg. */
+function fixWeight(kg: number): number {
+  return kg > 300 ? Math.round(kg) / 1000 : kg;
+}
+
 function leftColumn(line: string): string {
   return line.trim().split(/\s{2,}/)[0] ?? "";
 }
@@ -123,7 +128,7 @@ export function parseCotacao(text: string): ParsedItem[] {
       lengthCm: num(dimsLine, "Comprimento\\(cm\\)"),
       widthCm: num(dimsLine, "Largura\\(cm\\)"),
       heightCm: num(dimsLine, "Altura\\(cm\\)"),
-      weightKg: num(dimsLine, "Peso\\(Kg\\)"),
+      weightKg: fixWeight(num(dimsLine, "Peso\\(Kg\\)")),
       warrantyDays: num(dimsLine, "Garantia\\(dia\\)") || 365,
       ncm,
     });

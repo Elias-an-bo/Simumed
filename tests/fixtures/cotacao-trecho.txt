@@ -46,3 +46,10 @@
                   https://www.fornecedor.example/pesquisa-sig/XX-500                                     Observação:
 
                   Comprimento(cm): 14   Largura(cm): 5    Altura(cm): 16   Peso(Kg): 0,24   Garantia(dia): 365
+                  XX600 - MICROSCOPIO ESTEROSCOPIO BINOCULAR C/ZOOM E     01       R$ 1.975,0878         R$ 1.975,09
+                  AUMENT.7XA90X ILUM.1W                                      Disponibilidade: Disponível em estoque
+                                                                                                    Origem de Faturamento: Santa Catarina
+                  Descritivo técnico:                                                               NCM: 90230000 IPI: 0,00%
+                  https://www.fornecedor.example/produtos/microscopios/estereoscopio-binocular/microscopio-x Observação:
+
+                  Comprimento(cm): 42 Largura(cm): 31       Altura(cm): 50    Peso(Kg): 7050 Garantia(dia): 365

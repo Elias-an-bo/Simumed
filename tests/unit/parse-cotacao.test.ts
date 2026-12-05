@@ -9,7 +9,7 @@ describe("parseCotacao", () => {
   const items = parseCotacao(text);
 
   it("encontra todos os itens", () => {
-    expect(items.map((i) => i.supplierCode)).toEqual(["XX100", "XX200/B", "OBJ-4", "XX300", "XX400", "XX500"]);
+    expect(items.map((i) => i.supplierCode)).toEqual(["XX100", "XX200/B", "OBJ-4", "XX300", "XX400", "XX500", "XX600"]);
   });
 
   it("junta nome em duas linhas", () => {
@@ -51,6 +51,9 @@ describe("casos difíceis da cotação", () => {
   it("lê medidas quebradas em duas linhas", () => {
     expect(items[3]).toMatchObject({ lengthCm: 98, widthCm: 46, heightCm: 30, weightKg: 11.63, warrantyDays: 365 });
     expect(items[3].categoryPath).toEqual(["modelos-anatomicos", "esqueletos"]);
+  });
+  it("peso digitado em gramas no campo de kg é corrigido", () => {
+    expect(items[6].weightKg).toBe(7.05);
   });
   it("link de busca (sem /produtos/): categoria deduzida pelo nome", () => {
     expect(items[5].categoryPath).toEqual(["modelos-anatomicos", "garganta"]);

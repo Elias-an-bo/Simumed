@@ -9,7 +9,7 @@ export default async function ImportCosts({ searchParams }: { searchParams: Prom
     <>
       <AdminTitle title="Importar cotação do fornecedor" back={{ href: "/admin/produtos", label: "Produtos" }} />
       {sp.ok && <Notice>{sp.ok} produtos atualizados · {sp.precos} preços recalculados{Number(sp.desconhecidos) ? ` · ${sp.desconhecidos} códigos não encontrados` : ""}.</Notice>}
-      {sp.erro && <Notice kind="error">Arquivo inválido. Use o arquivo custos.json gerado a partir da cotação.</Notice>}
+      {sp.erro && <Notice kind="error">{sp.erro === "arquivo" ? "Arquivo inválido. Use o arquivo custos.json gerado a partir da cotação." : sp.erro.slice(0, 300)}</Notice>}
       <div className="card max-w-2xl p-6">
         <p className="text-[15px]">
           <strong className="num">{withCost}</strong> de <strong className="num">{total}</strong> produtos têm custo cadastrado. Produtos sem custo aparecem na loja como “sob orçamento”.

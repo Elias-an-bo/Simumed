@@ -266,8 +266,8 @@ export async function importCostsAction(fd: FormData) {
   let result: { updated: number; unknown: number; repriced: number };
   try {
     result = await importCosts(await file.text());
-  } catch {
-    redirect("/admin/produtos/importar?erro=arquivo");
+  } catch (e) {
+    redirect(`/admin/produtos/importar?erro=${encodeURIComponent(e instanceof Error ? e.message : "arquivo")}`);
   }
   refreshStore();
   redirect(`/admin/produtos/importar?ok=${result.updated}&precos=${result.repriced}&desconhecidos=${result.unknown}`);

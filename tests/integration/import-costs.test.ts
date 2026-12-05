@@ -57,7 +57,7 @@ describe("importCosts", () => {
 
   it("rejeita arquivo inválido sem alterar nada", async () => {
     await expect(importCosts("não é json")).rejects.toThrow(/arquivo/i);
-    await expect(importCosts(JSON.stringify({ "SM-0001": { costCents: -5 } }))).rejects.toThrow(/arquivo/i);
+    await expect(importCosts(JSON.stringify({ "SM-0001": { costCents: -5 } }))).rejects.toThrow(/arquivo.*SM-0001.*costCents/i);
     expect((await prisma.product.findUniqueOrThrow({ where: { sku: "SM-0001" } })).costCents).toBe(0);
   });
 });

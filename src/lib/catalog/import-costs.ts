@@ -26,12 +26,18 @@ const fileSchema = z.record(
  * Depois recalcula os preços.
  */
 export async function importCosts(raw: string): Promise<{ updated: number; unknown: number; repriced: number }> {
-  let data: z.infer<typeof fileSchema>;
+  let json: unknown;
   try {
-    data = fileSchema.parse(JSON.parse(raw));
+    json = JSON.parse(raw);
   } catch {
-    throw new Error("Arquivo de custos inválido. Use o arquivo custos.json enviado pela Simumed.");
+    throw new Error("Arquivo de custos inválido (não é JSON). Use o arquivo custos.json gerado a partir da cotação.");
   }
+  const parsed = fileSchema.safeParse(json);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(`Arquivo de custos inválido (${issue?.path.join(" ")}: ${issue?.message}). Use o arquivo custos.json gerado a partir da cotação.`);
+  }
+  const data = parsed.data;
   const skus = Object.keys(data);
   const rows = await prisma.product.findMany({ where: { sku: { in: skus } }, select: { sku: true, name: true } });
   const currentName = new Map(rows.map((p) => [p.sku, p.name]));
