@@ -12,6 +12,8 @@ import { prisma } from "@/lib/db";
 import { onlyDigits } from "@/lib/documents";
 import { parseBRLToCents } from "@/lib/money";
 import { sendOrderShipped } from "@/lib/orders/emails";
+import { deliverEmail } from "@/lib/email/send";
+import { layout, p as para } from "@/lib/email/templates";
 import { ORDER_STATUS_LABEL, type OrderStatusValue } from "@/lib/orders/status";
 import { clientIp, rateLimit } from "@/lib/security/rate-limit";
 import { deleteStoredImage, saveProductImage } from "@/lib/storage";
@@ -271,4 +273,18 @@ export async function importCostsAction(fd: FormData) {
   }
   refreshStore();
   redirect(`/admin/produtos/importar?ok=${result.updated}&precos=${result.repriced}&desconhecidos=${result.unknown}`);
+}
+
+// ---------- teste de e-mail ----------
+
+export async function sendTestEmailAction(fd: FormData) {
+  const admin = await requireAdmin();
+  const to = String(fd.get("to") ?? "").trim() || process.env.STORE_NOTIFY_EMAIL || admin.email;
+  const r = await deliverEmail({
+    to,
+    subject: "Teste de e-mail — loja Simumed",
+    html: layout("Teste de e-mail", para("Se você recebeu esta mensagem, os e-mails automáticos da loja estão funcionando.")),
+  });
+  const q = r.ok ? `email=ok&para=${encodeURIComponent(to)}` : `email=erro&motivo=${encodeURIComponent(r.error)}`;
+  redirect(`/admin/configuracoes?${q}`);
 }

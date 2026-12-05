@@ -1,11 +1,11 @@
 import { AdminTitle, Notice } from "@/components/admin/ui";
 import { prisma } from "@/lib/db";
 import { formatDocument } from "@/lib/documents";
-import { changePasswordAction, saveSettingsAction } from "../../actions";
+import { changePasswordAction, saveSettingsAction, sendTestEmailAction } from "../../actions";
 
 const MSG: Record<string, string> = { senha: "Senha atual incorreta.", "senha-curta": "A nova senha precisa ter pelo menos 10 caracteres." };
 
-export default async function SettingsAdmin({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string }> }) {
+export default async function SettingsAdmin({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string; email?: string; para?: string; motivo?: string }> }) {
   const sp = await searchParams;
   const s = await prisma.settings.upsert({ where: { id: "default" }, update: {}, create: { id: "default" } });
   const f = (name: string, label: string, value: string | number | null, hint?: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
@@ -21,6 +21,8 @@ export default async function SettingsAdmin({ searchParams }: { searchParams: Pr
       {sp.ok === "1" && <Notice>Configurações salvas.</Notice>}
       {sp.ok === "senha" && <Notice>Senha alterada.</Notice>}
       {sp.erro && <Notice kind="error">{MSG[sp.erro] ?? "Erro."}</Notice>}
+      {sp.email === "ok" && <Notice>E-mail de teste enviado para {sp.para}. Confira a caixa de entrada (e o spam).</Notice>}
+      {sp.email === "erro" && <Notice kind="error">Falha ao enviar o e-mail de teste: {(sp.motivo ?? "").slice(0, 400)}</Notice>}
       <form action={saveSettingsAction} className="grid gap-6 xl:grid-cols-2">
         <section className="card grid gap-4 p-5">
           <h2 className="text-lg font-bold">Empresa (aparece no rodapé e nas políticas)</h2>
@@ -43,6 +45,18 @@ export default async function SettingsAdmin({ searchParams }: { searchParams: Pr
           {f("quoteThreshold", "Acima deste preço, só orçamento (R$)", (s.quoteThresholdCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 }), undefined, { inputMode: "decimal" })}
           <button type="submit" className="btn btn-primary mt-2">Salvar configurações</button>
         </section>
+      </form>
+      <form action={sendTestEmailAction} className="card mt-6 grid max-w-xl gap-4 p-5">
+        <h2 className="text-lg font-bold">Testar envio de e-mail</h2>
+        <p className="text-sm text-muted">
+          Envia uma mensagem de teste pelo servidor configurado ({process.env.EMAIL_PROVIDER ?? "console"}
+          {process.env.SMTP_USER ? ` · ${process.env.SMTP_USER}` : ""}). Se falhar, mostra o motivo.
+        </p>
+        <div>
+          <label className="label" htmlFor="t-to">Enviar para</label>
+          <input id="t-to" name="to" type="email" defaultValue={process.env.STORE_NOTIFY_EMAIL ?? ""} className="field" />
+        </div>
+        <button type="submit" className="btn btn-secondary justify-self-start">Enviar e-mail de teste</button>
       </form>
       <form action={changePasswordAction} className="card mt-6 grid max-w-xl gap-4 p-5">
         <h2 className="text-lg font-bold">Trocar senha do painel</h2>
