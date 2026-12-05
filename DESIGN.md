@@ -36,10 +36,14 @@ Regra: no máximo **uma** cor forte por bloco (marca *ou* navy). Âmbar e verde 
 
 ## Tipografia
 
-- **Títulos:** Plus Jakarta Sans (variável), peso 650–800, `letter-spacing: -0.02em`. Geométrica e moderna, transmite tecnologia.
-- **Texto:** Inter (variável), 16 px, `line-height: 1.6`. Neutra e muito legível em fichas técnicas.
-- **Preços e números:** Inter com `font-variant-numeric: tabular-nums` para alinhar valores.
-- Escala: 12 · 14 · 16 · 18 · 20 · 24 · 30 · 36 · 48 · 60 px. Hero no máximo 60 px no desktop e 36 px no celular.
+- **Títulos:** Archivo (variável, com eixo de largura). Títulos de página e de seção usam a classe `.type-wide`
+  (largura 116%, peso 720): a largura é o traço da marca, por isso nenhuma palavra do título ganha cor ou itálico à parte.
+  Títulos comuns (h1–h4) usam largura 104%.
+- **Números de monitor e contagens:** Archivo condensada (`.type-tall`, largura 62–66%, `tabular-nums`), como os
+  números de um monitor multiparamétrico.
+- **Texto:** Inter (variável), 16 px, `line-height: 1.6`, linhas de até ~60–80 caracteres.
+- **Logo:** Plus Jakarta Sans (só no logotipo, para manter a marca).
+- Sem rótulos em CAIXA ALTA: rótulos e cabeçalhos de coluna em sentença comum.
 - Fontes instaladas localmente (pacotes `@fontsource-variable`), sem depender de Google Fonts.
 
 ## Espaço, forma e profundidade
@@ -67,7 +71,12 @@ Regra: no máximo **uma** cor forte por bloco (marca *ou* navy). Âmbar e verde 
 
 ## Movimento
 
-150–200 ms, `ease-out`, só em hover/foco/abertura de menus. Sem parallax nem carrossel automático.
+- **Um único momento animado:** o monitor da página inicial (ECG, pletismografia e capnografia varrendo a tela,
+  com a FC piscando a cada QRS). Cores dos canais, só sobre `ink`: ECG `#46D6C2`, pleth `#7CC4FF`, CO₂ `#F5B85C`.
+  Fundo em papel milimetrado de ECG (`.ecg-paper`). Pausa fora da tela e com a aba escondida.
+- Com "reduzir movimento" ligado no sistema, as curvas aparecem paradas e as transições ficam instantâneas.
+- No resto do site, movimento só em resposta ao usuário: 150–220 ms, `ease-out` (hover do índice de categorias,
+  botões, menus). Sem parallax, carrossel automático ou entrada animada de cada seção.
 
 ## Voz
 

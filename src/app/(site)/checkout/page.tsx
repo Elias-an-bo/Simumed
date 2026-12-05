@@ -8,7 +8,7 @@ export default async function CheckoutPage() {
   const s = await getSettings();
   return (
     <div className="container-site py-8 md:py-12">
-      <h1 className="text-[30px] font-bold sm:text-[36px]">Finalizar compra</h1>
+      <h1 className="type-wide text-[30px] sm:text-[36px]">Finalizar compra</h1>
       <CheckoutForm
         pixDiscountPercent={s.pixDiscountPercent}
         maxInstallments={s.maxInstallments}

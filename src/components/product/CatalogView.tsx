@@ -45,7 +45,7 @@ export function CatalogView({
   return (
     <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
       <aside className="hidden lg:block" aria-label="Categorias">
-        <h2 className="mb-3 font-[family-name:var(--font-sans)] text-sm font-semibold uppercase tracking-[0.08em] text-muted">Categorias</h2>
+        <h2 className="mb-3 font-[family-name:var(--font-sans)] text-[15px] font-semibold text-muted">Categorias</h2>
         <ul className="space-y-1 text-[15px]">
           <li>
             <Link href="/produtos" className={`block rounded-lg px-3 py-1.5 ${!activeSlug ? "bg-brand-soft font-semibold text-brand" : "hover:bg-surface"}`}>

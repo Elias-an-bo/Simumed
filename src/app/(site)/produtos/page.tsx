@@ -31,7 +31,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   return (
     <div className="container-site py-8 md:py-12">
       <Breadcrumbs items={[{ href: "/", label: "Início" }, { label: params.q ? "Busca" : "Produtos" }]} />
-      <h1 className="mb-8 mt-4 text-[30px] font-bold sm:text-[36px]">
+      <h1 className="type-wide mb-8 mt-4 text-[30px] sm:text-[36px]">
         {params.q ? (
           <>
             Resultados para <span className="text-brand">“{params.q}”</span>

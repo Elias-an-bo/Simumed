@@ -42,7 +42,7 @@ export function ProductVisual({
       <span className="relative flex items-center justify-center rounded-2xl bg-white/80 p-4 shadow-[var(--shadow-rest)]">
         <Icon className={size === "page" ? "size-16 text-brand" : "size-10 text-brand"} strokeWidth={1.4} aria-hidden />
       </span>
-      <span className="relative text-xs font-semibold uppercase tracking-[0.1em] text-brand/80">{categoryName}</span>
+      <span className="relative text-[13px] font-semibold text-brand/80">{categoryName}</span>
     </div>
   );
 }

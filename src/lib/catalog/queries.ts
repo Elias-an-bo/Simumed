@@ -61,6 +61,25 @@ export const getCategoryTree = cache(async () => {
 
 export type CategoryNode = Awaited<ReturnType<typeof getCategoryTree>>[number];
 
+/** Uma foto representativa por categoria principal (destaques primeiro), para o índice da página inicial. */
+export const getCategoryCovers = cache(async (): Promise<Record<string, { url: string; alt: string | null }>> => {
+  const parents = await prisma.category.findMany({ where: { parentId: null }, select: { id: true, slug: true } });
+  const covers = await Promise.all(
+    parents.map(async (c) => {
+      const img = await prisma.productImage.findFirst({
+        where: {
+          position: 0,
+          product: { active: true, OR: [{ categoryId: c.id }, { category: { parentId: c.id } }] },
+        },
+        orderBy: [{ product: { featured: "desc" } }, { product: { priceCents: "desc" } }],
+        select: { url: true, alt: true },
+      });
+      return [c.slug, img] as const;
+    }),
+  );
+  return Object.fromEntries(covers.filter((c): c is [string, { url: string; alt: string | null }] => c[1] !== null));
+});
+
 export async function getCategoryBySlug(slug: string) {
   return prisma.category.findUnique({
     where: { slug },

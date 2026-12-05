@@ -45,7 +45,7 @@ export default async function CategoryPage({
     <div className="container-site py-8 md:py-12">
       <Breadcrumbs items={[...crumbs, { label: cat.name }]} />
       <header className="mb-8 mt-4 max-w-3xl">
-        <h1 className="text-[30px] font-bold sm:text-[36px]">{cat.name}</h1>
+        <h1 className="type-wide text-[30px] sm:text-[36px]">{cat.name}</h1>
         {cat.description && <p className="mt-2 text-[17px] text-muted">{cat.description}</p>}
         {cat.children.length > 0 && (
           <ul className="mt-5 flex flex-wrap gap-2 lg:hidden">

@@ -14,7 +14,7 @@ export function Logo({ inverted = false }: { inverted?: boolean }) {
         />
       </svg>
       <span
-        className={`font-[family-name:var(--font-display)] text-[22px] font-extrabold tracking-[-0.03em] ${inverted ? "text-white" : "text-ink"}`}
+        className={`font-[family-name:var(--font-logo)] text-[22px] font-extrabold tracking-[-0.03em] ${inverted ? "text-white" : "text-ink"}`}
       >
         simu<span className={inverted ? "text-[#5fd3c5]" : "text-brand"}>med</span>
       </span>

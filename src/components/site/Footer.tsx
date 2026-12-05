@@ -65,7 +65,7 @@ export async function Footer() {
         </div>
         {cols.map((col) => (
           <div key={col.title}>
-            <h2 className="mb-4 font-[family-name:var(--font-sans)] text-sm font-semibold uppercase tracking-[0.08em] text-white">{col.title}</h2>
+            <h2 className="mb-4 font-[family-name:var(--font-sans)] text-[15px] font-semibold text-white">{col.title}</h2>
             <ul className="space-y-2 text-[15px]">
               {col.links.map((l) => (
                 <li key={l.href}>
