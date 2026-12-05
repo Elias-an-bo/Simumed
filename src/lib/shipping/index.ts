@@ -3,6 +3,7 @@ import { MelhorEnvioProvider } from "./melhor-envio";
 import type { ShippingItem, ShippingOption, ShippingProvider } from "./types";
 import type { PricedLine } from "@/lib/cart/price-cart";
 import { getSettings } from "@/lib/settings";
+import { shippingConfigured } from "@/lib/store-mode";
 
 export type { ShippingOption } from "./types";
 
@@ -20,6 +21,7 @@ export type QuoteResult = { kind: "options"; options: ShippingOption[] } | { kin
 /** Cota o frete das linhas já reprecificadas. Sem CEP de origem ou sem opção → frete sob consulta. */
 export async function quoteShipping(toCep: string, lines: PricedLine[]): Promise<QuoteResult> {
   if (lines.length === 0 || lines.some((l) => l.freightOnRequest)) return { kind: "on-request" };
+  if (!shippingConfigured()) return { kind: "on-request" }; // frete real ainda não configurado: nunca inventa valor
   const settings = await getSettings();
   const fromCep = settings.originCep?.replace(/\D/g, "") ?? "";
   const provider = getShippingProvider();

@@ -1,6 +1,7 @@
 import { FakePaymentProvider } from "./fake";
 import { MercadoPagoProvider } from "./mercado-pago";
 import type { PaymentProvider } from "./types";
+import { paymentsConfigured } from "@/lib/store-mode";
 
 export function getPaymentProvider(): PaymentProvider {
   if (process.env.PAYMENT_PROVIDER === "mercadopago") {
@@ -10,6 +11,7 @@ export function getPaymentProvider(): PaymentProvider {
     const notify = site && site.startsWith("https://") ? `${site}/api/webhooks/mercadopago` : null;
     return new MercadoPagoProvider(token, notify);
   }
+  if (!paymentsConfigured()) throw new Error("Pagamento online não configurado");
   return new FakePaymentProvider();
 }
 

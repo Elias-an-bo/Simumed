@@ -3,6 +3,7 @@ import { getOrderWithToken } from "@/lib/orders/access";
 import { applyPaymentUpdate } from "@/lib/orders/apply-payment";
 import { allowPaymentPull } from "@/lib/orders/pull-throttle";
 import { getPaymentProvider } from "@/lib/payments";
+import { paymentsConfigured } from "@/lib/store-mode";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -10,8 +11,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!order) return NextResponse.json({ error: "Pedido não encontrado." }, { status: 404 });
 
   // Fallback do webhook: consulta o Mercado Pago diretamente enquanto o cliente espera na página.
-  const provider = getPaymentProvider();
-  if (order.status === "PENDING_PAYMENT" && order.paymentId && provider.name === "mercadopago" && allowPaymentPull(order.id)) {
+  const provider = paymentsConfigured() ? getPaymentProvider() : null;
+  if (provider && order.status === "PENDING_PAYMENT" && order.paymentId && provider.name === "mercadopago" && allowPaymentPull(order.id)) {
     try {
       const payment = await provider.getPayment(order.paymentId);
       if (payment.status !== order.paymentStatus) {

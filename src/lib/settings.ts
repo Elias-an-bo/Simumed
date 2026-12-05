@@ -1,8 +1,10 @@
 import { cache } from "react";
 import { prisma } from "@/lib/db";
+import { onlineSalesEnabled } from "@/lib/store-mode";
 
 export const getSettings = cache(async () => {
-  return prisma.settings.upsert({ where: { id: "default" }, update: {}, create: { id: "default" } });
+  const row = await prisma.settings.upsert({ where: { id: "default" }, update: {}, create: { id: "default" } });
+  return { ...row, salesEnabled: onlineSalesEnabled() };
 });
 
 export type StoreSettings = Awaited<ReturnType<typeof getSettings>>;

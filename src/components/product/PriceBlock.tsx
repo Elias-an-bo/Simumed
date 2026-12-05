@@ -15,6 +15,14 @@ export function PriceBlock({
   maxInstallments: number;
   size?: "card" | "page";
 }) {
+  if (sell.mode === "quote" && sell.reason === "sales-disabled") {
+    return (
+      <div className="num">
+        <p className={size === "page" ? "text-[34px] font-bold leading-tight text-ink" : "text-xl font-bold text-ink"}>{formatBRL(priceCents)}</p>
+        <p className="text-sm text-muted">Compre pelo orçamento: resposta em até 1 dia útil</p>
+      </div>
+    );
+  }
   if (sell.mode !== "buy") {
     return (
       <div>
