@@ -1,6 +1,7 @@
 import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { rankProducts } from "@/lib/assistant/search";
 
 /** Campos que podem ir para a vitrine. Custo, markup e código do fornecedor nunca saem daqui. */
 export const publicProductSelect = {
@@ -111,17 +112,16 @@ export async function listProducts(opts: {
   const perPage = opts.perPage ?? 24;
   const page = Math.max(1, opts.page ?? 1);
   const where: Prisma.ProductWhereInput = { active: true };
-  const q = opts.q?.trim();
-  if (q) {
-    const terms = q.split(/\s+/).filter(Boolean).slice(0, 6);
-    where.AND = terms.map((t) => ({
-      OR: [{ name: { contains: t, mode: "insensitive" } }, { sku: { equals: t.toUpperCase() } }],
-    }));
-  }
   if (opts.categorySlug) {
     where.OR = [{ category: { slug: opts.categorySlug } }, { category: { parent: { slug: opts.categorySlug } } }];
   }
   if (opts.availability) where.availability = opts.availability;
+  const q = opts.q?.trim().slice(0, 120);
+  if (q) {
+    // busca sem acento e sem plural (o Postgres não faz isso sozinho); o catálogo é pequeno, então filtra em memória
+    const candidates = await prisma.product.findMany({ where, select: { id: true, name: true, sku: true } });
+    where.id = { in: rankProducts(candidates, q, Infinity).map((p) => p.id) };
+  }
 
   const [items, total] = await Promise.all([
     prisma.product.findMany({
