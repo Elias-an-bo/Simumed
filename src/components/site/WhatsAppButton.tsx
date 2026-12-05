@@ -11,7 +11,7 @@ export async function WhatsAppButton() {
       target="_blank"
       rel="noopener"
       aria-label="Falar no WhatsApp"
-      className="fixed bottom-5 right-5 z-40 flex size-14 items-center justify-center rounded-full bg-[#1f9d55] text-white shadow-[var(--shadow-lift)] transition-transform duration-150 hover:scale-105"
+      className="fixed bottom-20 right-5 z-40 flex size-14 items-center justify-center rounded-full bg-[#1f9d55] text-white shadow-[var(--shadow-lift)] transition-transform duration-150 hover:scale-105"
     >
       <MessageCircle className="size-7" aria-hidden />
     </a>
