@@ -1,4 +1,5 @@
 import { sellability } from "@/lib/catalog/sellability";
+import { googleAvailability } from "@/lib/feeds/availability";
 
 /** Produto como o feed precisa (subconjunto do produto público). */
 export type FeedProduct = {
@@ -50,10 +51,10 @@ export function buildGoogleFeed(
         tag("g:identifier_exists", "no"),
         tag("g:product_type", type),
       ];
-      if (p.availability === "IN_STOCK") lines.push(tag("g:availability", "in_stock"));
-      else {
+      lines.push(tag("g:availability", googleAvailability(p.availability)));
+      if (p.availability !== "IN_STOCK") {
         const days = p.leadTimeDays ?? 30;
-        lines.push(tag("g:availability", "backorder"), tag("g:availability_date", new Date(now.getTime() + days * 86_400_000).toISOString()));
+        lines.push(tag("g:availability_date", new Date(now.getTime() + days * 86_400_000).toISOString()));
       }
       return `<item>\n${lines.map((l) => `  ${l}`).join("\n")}\n</item>`;
     });

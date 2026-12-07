@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { FileText, ShieldCheck, Truck, CreditCard } from "lucide-react";
 import { AddToCartButton } from "@/components/product/AddToCartButton";
 import { AvailabilityBadge, availabilityLabel } from "@/components/product/AvailabilityBadge";
+import { schemaAvailability } from "@/lib/feeds/availability";
 import { PriceBlock } from "@/components/product/PriceBlock";
 import { ProductGrid } from "@/components/product/ProductCard";
 import { ProductGallery } from "@/components/product/ProductGallery";
@@ -67,7 +68,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             "@type": "Offer",
             priceCurrency: "BRL",
             price: (product.priceCents / 100).toFixed(2),
-            availability: product.availability === "IN_STOCK" ? "https://schema.org/InStock" : "https://schema.org/PreOrder",
+            availability: schemaAvailability(product.availability),
             url: `${siteUrl}/produtos/${product.slug}`,
           },
         }
