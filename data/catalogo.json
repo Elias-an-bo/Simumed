@@ -1142,7 +1142,7 @@
   {
     "sku": "SM-0058",
     "slug": "pele-do-procedimento-de-drenagem-toracica-lateral-do-simulador-sd-4045",
-    "name": "Pele do procedimento de drenagem toracíca lateral do simulador sd-4045",
+    "name": "Pele do procedimento de drenagem torácica lateral do simulador sd-4045",
     "category": "simuladores",
     "subcategory": {
       "slug": "reposicao-e-consumiveis",
@@ -1182,7 +1182,7 @@
   {
     "sku": "SM-0060",
     "slug": "sistema-de-drenagem-toracica-do-simulador-sd-4045",
-    "name": "Sistema de drenagem toracíca do simulador sd-4045",
+    "name": "Sistema de drenagem torácica do simulador sd-4045",
     "category": "simuladores",
     "subcategory": {
       "slug": "reposicao-e-consumiveis",
@@ -1462,7 +1462,7 @@
   {
     "sku": "SM-0074",
     "slug": "esqueleto-humano-padrao-1-70-cm-com-sup-e-rodas",
-    "name": "Esqueleto humano padrão 1,70 cm com sup e rodas",
+    "name": "Esqueleto humano padrão 1,70 cm com suporte e rodas",
     "category": "modelos-anatomicos",
     "subcategory": {
       "slug": "esqueletos-e-ossos",
@@ -1682,7 +1682,7 @@
   {
     "sku": "SM-0085",
     "slug": "esqueleto-pelvico-feminino-com-sistema-reprodutivo-em-4-part",
-    "name": "Esqueleto pélvico feminino com sistema reprodutivo em 4 part",
+    "name": "Esqueleto pélvico feminino com sistema reprodutivo em 4 partes",
     "category": "modelos-anatomicos",
     "subcategory": {
       "slug": "esqueletos-e-ossos",
