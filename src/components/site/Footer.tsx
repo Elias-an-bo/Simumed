@@ -3,6 +3,32 @@ import { getCategoryTree } from "@/lib/catalog/queries";
 import { formatDocument } from "@/lib/documents";
 import { getSettings, whatsappLink } from "@/lib/settings";
 import { Logo } from "@/components/Logo";
+import { socialLinks, type SocialLink } from "@/lib/social";
+
+function SocialIcon({ name }: { name: SocialLink["name"] }) {
+  const common = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  if (name === "Instagram")
+    return (
+      <svg {...common}>
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  if (name === "YouTube")
+    return (
+      <svg {...common}>
+        <rect x="2.5" y="5.5" width="19" height="13" rx="4" />
+        <path d="M10 9.3v5.4l4.6-2.7z" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  return (
+    <svg {...common}>
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <path d="M8 10.5V16M8 7.6v.01M11.5 16v-5.5M11.5 13.2c0-1.6 1-2.7 2.3-2.7s2.2 1 2.2 2.7V16" />
+    </svg>
+  );
+}
 
 export async function Footer() {
   const [tree, s] = await Promise.all([getCategoryTree(), getSettings()]);
@@ -54,13 +80,22 @@ export async function Footer() {
                 </a>
               </li>
             )}
-            {s.instagram && (
-              <li>
-                <a href={`https://instagram.com/${s.instagram.replace(/^@/, "")}`} className="hover:text-white" target="_blank" rel="noopener">
-                  Instagram: @{s.instagram.replace(/^@/, "")}
+          </ul>
+          <ul className="mt-5 flex gap-2.5" aria-label="Simumed nas redes sociais">
+            {socialLinks(s.instagram).map((l) => (
+              <li key={l.name}>
+                <a
+                  href={l.href}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label={`Simumed no ${l.name}`}
+                  title={l.name}
+                  className="grid size-10 place-items-center rounded-lg border border-white/15 text-white/80 transition hover:border-[#46d6c2] hover:text-[#46d6c2]"
+                >
+                  <SocialIcon name={l.name} />
                 </a>
               </li>
-            )}
+            ))}
           </ul>
         </div>
         {cols.map((col) => (

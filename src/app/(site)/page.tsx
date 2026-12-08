@@ -9,6 +9,7 @@ import { categoryIcon } from "@/lib/catalog/icons";
 import { sellability } from "@/lib/catalog/sellability";
 import { formatBRL } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
+import { organizationJsonLd } from "@/lib/social";
 
 export const revalidate = 3600;
 
@@ -33,8 +34,11 @@ export default async function HomePage() {
     };
   });
 
+  const orgLd = organizationJsonLd({ name: settings.companyName, url: process.env.SITE_URL ?? "https://simumed.com.br", instagram: settings.instagram });
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd).replace(/</g, "\\u003c") }} />
       {/* Abertura: microscópio 3D da marca e o monitor de um centro de simulação */}
       <section className="ecg-paper relative overflow-hidden text-white">
         <div className="container-site pt-8 md:pt-12">
