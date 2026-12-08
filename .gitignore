@@ -18,3 +18,12 @@ src/generated/
 test-results/
 playwright-report/
 .netlify/
+
+# saídas do gerador de artes e vídeos (o resultado final vai para marketing/posts, perfil e videos)
+marketing/gerador/out/
+marketing/gerador/html/
+marketing/gerador/frames-*/
+marketing/gerador/*.mp4
+marketing/gerador/v-*.html
+marketing/gerador/microscope.js
+marketing/gerador/*.pdf

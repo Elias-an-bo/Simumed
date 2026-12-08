@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Simumed reel</title>
+<style>
+@font-face { font-family: "Archivo"; src: url("file:///home/user/Simumed/node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+@font-face { font-family: "Jakarta"; src: url("file:///home/user/Simumed/node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "Inter"; src: url("file:///home/user/Simumed/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; }
+body { font-family: "Inter", sans-serif; color: #fff; position: relative;
+  background-color: #0a1a2f;
+  background-image:
+    radial-gradient(ellipse 70% 40% at 50% 48%, rgb(70 214 194 / 16%), transparent 70%),
+    linear-gradient(rgb(70 214 194 / 8%) 1px, transparent 1px), linear-gradient(90deg, rgb(70 214 194 / 8%) 1px, transparent 1px),
+    linear-gradient(rgb(70 214 194 / 3.5%) 1px, transparent 1px), linear-gradient(90deg, rgb(70 214 194 / 3.5%) 1px, transparent 1px);
+  background-size: 100% 100%, 135px 135px, 135px 135px, 27px 27px, 27px 27px; }
+.abs { position: absolute; left: 0; right: 0; }
+.logo { display: flex; align-items: center; justify-content: center; gap: 18px; font-family: "Jakarta"; font-weight: 800; font-size: 60px; letter-spacing: -0.03em; }
+.logo svg { width: 74px; height: 74px; }
+.logo .med { color: #5fd3c5; }
+.eyebrow { font-family: "Archivo"; font-weight: 700; font-size: 30px; letter-spacing: 0.16em; text-transform: uppercase; color: #46d6c2; text-align: center; }
+h1 { font-family: "Archivo"; font-stretch: 116%; font-weight: 760; letter-spacing: -0.02em; line-height: 1.04; text-align: center; }
+#canvas { position: absolute; left: 0; top: 520px; width: 1080px; height: 1080px; }
+.pills { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; padding: 0 60px; }
+.pill { font-family: "Archivo"; font-weight: 650; font-size: 30px; padding: 14px 26px; border-radius: 999px; border: 2px solid rgb(70 214 194 / 55%); background: rgb(10 26 47 / 70%); }
+.card { position: absolute; left: 110px; top: 470px; width: 860px; height: 1130px; background: #fff; border-radius: 40px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 50px 90px -40px rgb(0 0 0 / 70%), 0 0 0 4px rgb(70 214 194 / 70%); }
+.card .ph { flex: 1; min-height: 0; position: relative; background: linear-gradient(180deg, #fff, #eef3f8); overflow: hidden; }
+.card .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 40px; mix-blend-mode: multiply; }
+.card .meta { padding: 34px 44px 40px; border-top: 1px solid #e2e8f0; color: #0a1a2f; }
+.card .cat { font-family: "Archivo"; font-weight: 700; font-size: 26px; letter-spacing: 0.14em; text-transform: uppercase; color: #0b7a72; }
+.card .name { font-family: "Archivo"; font-stretch: 108%; font-weight: 740; font-size: 50px; line-height: 1.08; letter-spacing: -0.015em; margin-top: 12px; }
+.ctile { position: absolute; width: 430px; height: 470px; background: #fff; border-radius: 34px; overflow: hidden; box-shadow: 0 40px 80px -40px rgb(0 0 0 / 70%), 0 0 0 3px rgb(70 214 194 / 55%); }
+.ctile img { width: 100%; height: 100%; object-fit: contain; padding: 30px; mix-blend-mode: multiply; }
+.card .chip.order { color: #7a4b00; background: #fdf1dc; }
+.card .chip { display: inline-block; margin-top: 22px; font-weight: 650; font-size: 26px; color: #08605a; background: #e6f4f2; padding: 10px 20px; border-radius: 999px; }
+.count { font-family: "Archivo"; font-weight: 700; font-size: 30px; color: rgb(255 255 255 / 75%); text-align: center; }
+.url { font-family: "Jakarta"; font-weight: 800; font-size: 92px; letter-spacing: -0.03em; color: #46d6c2; text-align: center; }
+.list { display: flex; flex-direction: column; gap: 26px; align-items: flex-start; width: fit-content; margin: 0 auto; font-family: "Archivo"; font-weight: 650; font-size: 42px; }
+.list span::before { content: ""; display: inline-block; width: 16px; height: 16px; border-radius: 4px; background: #46d6c2; margin-right: 22px; transform: translateY(-6px); }
+.handle { font-family: "Archivo"; font-weight: 650; font-size: 38px; color: rgb(255 255 255 / 80%); text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+
+<!-- cena 1 -->
+<div id="s1logo" class="abs" style="top:130px"><div class="logo">
+  <svg viewBox="0 0 34 34"><rect width="34" height="34" rx="9" fill="#fff"/><path d="M6 18h6l2.5-6 4 11 3-7.5L23 18h5" fill="none" stroke="#12a396" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <span>simu<span class="med">med</span></span></div></div>
+<div id="s1title" class="abs" style="top:270px">
+  <div class="eyebrow" id="c-eyebrow"></div>
+  <h1 style="font-size:78px;margin-top:18px" id="c-title"></h1>
+</div>
+<div id="collage"></div>
+<div id="s1pills" class="abs" style="top:1630px"><div class="pills" id="c-pills"></div></div>
+
+<!-- cena 2 -->
+<div id="s2head" class="abs" style="top:150px">
+  <div class="eyebrow" id="c-eyebrow2"></div>
+  <h1 style="font-size:70px;margin-top:16px" id="c-title2"></h1>
+</div>
+<div id="cards"></div>
+<div id="s2count" class="abs count" style="top:1680px"></div>
+
+<!-- cena 3 -->
+<div id="s3" class="abs" style="top:0;height:1920px">
+  <div class="abs" style="top:250px"><div class="logo" style="font-size:84px"><svg viewBox="0 0 34 34" style="width:104px;height:104px"><rect width="34" height="34" rx="9" fill="#fff"/><path d="M6 18h6l2.5-6 4 11 3-7.5L23 18h5" fill="none" stroke="#12a396" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>simu<span class="med">med</span></span></div></div>
+  <div class="abs" style="top:470px"><h1 style="font-size:76px" id="c-end"></h1></div>
+  <div class="abs" style="top:760px"><div class="list">
+    <span>Proposta formal com CNPJ</span>
+    <span>5% de desconto no Pix</span>
+    <span>Garantia de 12 meses</span>
+    <span>Manutenção de simuladores</span></div></div>
+  <div class="abs" style="top:1240px"><div class="url">simumed.com.br</div></div>
+  <div class="abs" style="top:1390px"><div class="handle">Siga @sim_umed</div></div>
+</div>
+
+<script src="microscope.js"></script>
+<script>
+// tempo simulado: o 3D avança só quando o gravador manda
+let rafCbs = [], simNow = 1000;
+window.requestAnimationFrame = (cb) => { rafCbs.push(cb); return rafCbs.length; };
+window.cancelAnimationFrame = () => {};
+window.__advance = (ms) => { simNow += ms; const cbs = rafCbs; rafCbs = []; cbs.forEach((cb) => cb(simNow)); };
+
+const CFG = /*CONFIG*/;
+const PRODUCTS = CFG.products;
+document.getElementById("c-eyebrow").textContent = CFG.eyebrow;
+document.getElementById("c-title").innerHTML = CFG.title;
+document.getElementById("c-pills").innerHTML = CFG.pills.map((p) => `<span class="pill">${p}</span>`).join("");
+document.getElementById("c-eyebrow2").textContent = CFG.eyebrow2;
+document.getElementById("c-title2").innerHTML = CFG.title2;
+document.getElementById("c-end").innerHTML = CFG.end;
+// abertura sem 3D: fotos dos produtos entrando em grade
+const tiles = CFG.intro === "collage" ? PRODUCTS.slice(0, 4).map((p, i) => {
+  const el = document.createElement("div");
+  el.className = "ctile";
+  el.style.left = (i % 2 ? 555 : 95) + "px";
+  el.style.top = (Math.floor(i / 2) ? 1095 : 585) + "px";
+  el.innerHTML = `<img src="file:///home/user/Simumed/public/fotos/${p.img}/1.webp">`;
+  document.getElementById("collage").appendChild(el);
+  return el;
+}) : [];
+const cardsEl = document.getElementById("cards");
+const cards = PRODUCTS.map((p) => {
+  const el = document.createElement("div");
+  el.className = "card";
+  el.innerHTML = `<div class="ph"><img src="file:///home/user/Simumed/public/fotos/${p.img}/1.webp"></div>
+    <div class="meta"><div class="cat">${p.cat}</div><div class="name">${p.name}</div><span class="chip${p.order ? " order" : ""}">${p.order ? "Sob encomenda" : "Pronta entrega"}</span></div>`;
+  cardsEl.appendChild(el);
+  return el;
+});
+
+const $ = (id) => document.getElementById(id);
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const easeIn = (x) => Math.pow(clamp(x), 3);
+const inOut = (t, a, b, d = 0.5) => ease((t - a) / d) * (1 - easeIn((t - (b - d)) / d)); // aparece em a, some até b
+const set = (el, o, ty = 0, s = 1, tx = 0) => { el.style.opacity = o; el.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`; };
+
+const PER = 2.6, INTRO = CFG.intro === "collage" ? 4.6 : 6.6;
+const S1 = [0, INTRO], S2 = [INTRO, INTRO + 0.5 + PER * PRODUCTS.length], S3 = [S2[1], S2[1] + 4.4];
+window.__duration = S3[1];
+
+window.__render = (t) => {
+  // cena 1: marca, título, microscópio 3D e áreas
+  const s1 = inOut(t, 0, S1[1], 0.6);
+  set($("s1logo"), inOut(t, 0.1, S1[1], 0.6), (1 - ease((t - 0.1) / 0.6)) * -30);
+  set($("s1title"), inOut(t, 0.5, S1[1], 0.7), (1 - ease((t - 0.5) / 0.7)) * 40);
+  set($("s1pills"), inOut(t, 2.4, S1[1], 0.7), (1 - ease((t - 2.4) / 0.7)) * 40);
+  const cv = $("canvas");
+  cv.style.opacity = CFG.intro === "3d" ? s1 : 0;
+  tiles.forEach((el, i) => {
+    const k = ease((t - 0.7 - i * 0.22) / 0.6);
+    el.style.opacity = k * (1 - easeIn((t - (S1[1] - 0.6)) / 0.6));
+    el.style.transform = `translateY(${(1 - k) * 60}px) scale(${0.92 + 0.08 * k + 0.03 * clamp((t - 1) / 4)}) rotate(${(i % 2 ? 1 : -1) * (1 - k) * 3}deg)`;
+  });
+  cv.style.transform = `scale(${1 + 0.04 * Math.sin(t * 0.5)})`;
+
+  // cena 2: produtos, um de cada vez
+  set($("s2head"), inOut(t, S2[0] - 0.25, S2[1] - 0.1, 0.6), (1 - ease((t - S2[0] + 0.25) / 0.6)) * -30);
+  cards.forEach((el, i) => {
+    const a = S2[0] + 0.3 + i * PER, b = a + PER;
+    const kin = ease((t - a) / 0.55), kout = easeIn((t - (b - 0.45)) / 0.45);
+    const visible = t >= a - 0.01 && t <= b + 0.01;
+    el.style.opacity = visible ? kin * (1 - kout) : 0;
+    el.style.transform = `translateX(${(1 - kin) * 520 - kout * 520}px) rotate(${(1 - kin) * 4 - kout * 4}deg)`;
+    const img = el.querySelector("img");
+    img.style.transform = `scale(${1 + 0.07 * clamp((t - a) / PER)})`;
+  });
+  const idx = Math.min(PRODUCTS.length, Math.max(1, Math.floor((t - S2[0] - 0.3) / PER) + 1));
+  $("s2count").textContent = `${idx} de ${PRODUCTS.length} · catálogo completo no site`;
+  set($("s2count"), inOut(t, S2[0] + 0.6, S2[1] - 0.1, 0.5));
+
+  // cena 3: chamada final
+  set($("s3"), ease((t - S3[0]) / 0.7), (1 - ease((t - S3[0]) / 0.7)) * 50);
+};
+
+if (CFG.intro === "3d") MS.mountMicroscope(document.getElementById("canvas"), { reduceMotion: false });
+window.__render(0);
+</script>
+</body>
+</html>
