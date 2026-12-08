@@ -10,6 +10,8 @@ next-env.d.ts
 # dados privados (custos do fornecedor, cotações) — o repositório é público
 data/private/
 *.pdf
+# exceção: carrosséis em PDF gerados para o LinkedIn (conteúdo público)
+!marketing/posts/*.pdf
 public/uploads/
 src/generated/
 .superpowers/
