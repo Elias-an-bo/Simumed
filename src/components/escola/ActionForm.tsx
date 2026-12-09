@@ -1,8 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { createContext, useContext, useState, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import type { ActionResult } from "@/lib/escola/guard";
+
+/** Campos de foto avisam o formulário enquanto reduzem as imagens, para o envio não levar os originais. */
+export const PhotosBusyContext = createContext<(busy: boolean) => void>(() => {});
+export const usePhotosBusy = () => useContext(PhotosBusyContext);
 
 /** Formulário que chama uma ação do servidor e mostra o erro devolvido. */
 export function ActionForm({
@@ -23,6 +28,7 @@ export function ActionForm({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
+  const [busyPhotos, setBusyPhotos] = useState(false);
   return (
     <form
       onSubmit={(e) => {
@@ -35,7 +41,9 @@ export function ActionForm({
             setError(r.ok ? null : r.error);
             setDone(r.ok);
             if (r.ok && resetOnSuccess) form.reset();
-          } catch {
+          } catch (e) {
+            // redirect()/notFound() da ação são navegação, não falha de envio
+            unstable_rethrow(e);
             setDone(false);
             setError("Não foi possível enviar. Se há fotos, confira se não são grandes demais e tente de novo.");
           }
@@ -43,11 +51,11 @@ export function ActionForm({
       }}
       className="grid gap-4"
     >
-      {children}
+      <PhotosBusyContext.Provider value={setBusyPhotos}>{children}</PhotosBusyContext.Provider>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {done && !error && <p role="status" className="text-sm text-success">{doneLabel}</p>}
       <div>
-        <button type="submit" className="btn btn-primary h-11 px-5" disabled={pending || disabled}>
+        <button type="submit" className="btn btn-primary h-11 px-5" disabled={pending || disabled || busyPhotos}>
           {pending && <Loader2 className="size-4 animate-spin" aria-hidden />} {submitLabel}
         </button>
       </div>

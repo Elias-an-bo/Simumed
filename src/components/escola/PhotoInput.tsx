@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { usePhotosBusy } from "./ActionForm";
 
 const MAX_PHOTOS = 3;
 const MAX_SIDE = 1600;
@@ -30,7 +31,12 @@ async function downscale(file: File): Promise<File | null> {
 export function PhotoInput({ id = "photos" }: { id?: string }) {
   const ref = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusyState] = useState(false);
+  const notify = usePhotosBusy();
+  const setBusy = (b: boolean) => {
+    setBusyState(b);
+    notify(b);
+  };
 
   async function onChange(e: React.ChangeEvent<HTMLInputElement>) {
     const input = e.currentTarget;

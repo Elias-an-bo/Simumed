@@ -43,6 +43,12 @@ describe("saveTicketPhoto", () => {
     await expect(saveTicketPhoto(file(broken, "a.jpg", "image/jpeg"))).rejects.toThrow(/inválida/i);
   });
 
+  it("recusa imagem com pixels demais (16000 x 16000) com mensagem em português", async () => {
+    const huge = await sharp({ create: { width: 16000, height: 16000, channels: 3, background: "#000" } }).png({ compressionLevel: 9 }).toBuffer();
+    expect(huge.length).toBeLessThan(5 * 1024 * 1024);
+    await expect(saveTicketPhoto(file(huge, "a.png", "image/png"))).rejects.toThrow(/dimensões grandes demais/);
+  });
+
   it("não lê chaves fora do formato (nada de caminhos)", async () => {
     expect(await readTicketPhoto("../../package.json")).toBeNull();
     expect(await readTicketPhoto("chamado-abc.webp")).toBeNull();

@@ -62,6 +62,8 @@ export async function readBlobImage(key: string): Promise<ArrayBuffer | null> {
 
 export const TICKET_PHOTO_KEY = /^chamado-[0-9a-f]{32}\.webp$/;
 const TICKET_FORMATS = new Set(["jpeg", "png", "webp"]);
+const MAX_PIXELS = 40_000_000;
+export const TOO_BIG_TICKET_PHOTO = "Foto com dimensões grandes demais. Reduza a imagem e tente de novo.";
 export const INVALID_TICKET_PHOTO = "Foto inválida. Envie imagens JPG, PNG ou WebP de até 5 MB.";
 
 async function ticketStore() {
@@ -78,13 +80,16 @@ export async function prepareTicketPhoto(file: File): Promise<Buffer> {
   const input = Buffer.from(await file.arrayBuffer());
   let format: string | undefined;
   try {
-    format = (await sharp(input).metadata()).format;
-  } catch {
+    const meta = await sharp(input).metadata();
+    format = meta.format;
+    if ((meta.width ?? 0) * (meta.height ?? 0) > MAX_PIXELS) throw new Error(TOO_BIG_TICKET_PHOTO);
+  } catch (e) {
+    if (e instanceof Error && e.message === TOO_BIG_TICKET_PHOTO) throw e;
     throw new Error(INVALID_TICKET_PHOTO);
   }
   if (!format || !TICKET_FORMATS.has(format)) throw new Error(INVALID_TICKET_PHOTO);
   try {
-    return await sharp(input)
+    return await sharp(input, { limitInputPixels: MAX_PIXELS })
       .rotate()
       .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
       .flatten({ background: "#ffffff" })
