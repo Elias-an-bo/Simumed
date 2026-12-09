@@ -17,17 +17,19 @@ export default async function PlanTermsPage() {
       </p>
       <h2>O que o plano cobre</h2>
       <p>
-        Revisões preventivas por ano e reparos corretivos dos equipamentos cadastrados na área da escola, até o limite de equipamentos da faixa contratada. Os chamados são abertos pela área da escola e respondidos em até 1 dia útil.
+        Revisões preventivas por ano e reparos corretivos dos equipamentos cadastrados na área da escola, até o limite de equipamentos da faixa contratada. A mão de obra dos reparos dos equipamentos cadastrados no plano está incluída. Os chamados são abertos pela área da escola e respondidos em até 1 dia útil.
       </p>
-      <h2>Região de atendimento</h2>
-      <p>O plano atende a região {s.serviceRegionLabel}. Instituições fora dela podem pedir uma proposta específica.</p>
-      <h2>Carência</h2>
+      <h2>Região de atendimento e envio do equipamento</h2>
       <p>
-        Os reparos corretivos passam a ser cobertos {s.planGraceDays} dias depois da ativação do plano. Nesse período já é possível cadastrar equipamentos e abrir chamados.
+        As revisões são feitas no local dentro da região de atendimento ({s.serviceRegionLabel}). Fora dela, a revisão é feita por envio do equipamento. No envio, o frete de ida fica por conta da escola e o frete de volta por conta da Simumed.
       </p>
-      <h2>Peças e frete</h2>
+      <h2>Carência e vistoria de entrada</h2>
       <p>
-        Peças e frete não estão incluídos no plano. A faixa contratada dá um desconto na compra das peças necessárias, informado na página do plano; fora esse desconto, peças e frete são cobrados à parte, com orçamento prévio.
+        Os reparos corretivos passam a ser cobertos {s.planGraceDays} dias depois da ativação do plano. Nesse período já é possível cadastrar equipamentos e abrir chamados. A primeira revisão serve de vistoria de entrada: defeito que já existia antes do plano é orçado à parte, com o desconto em peças do plano.
+      </p>
+      <h2>Peças</h2>
+      <p>
+        As peças têm o desconto da faixa contratada e são orçadas antes da troca. Nada é trocado sem o &ldquo;ok&rdquo; da escola no chamado.
       </p>
       <h2>Plano mensal</h2>
       <p>

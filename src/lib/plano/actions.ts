@@ -57,7 +57,7 @@ const cardStepSchema = z.object({
   token: z.string().min(1).max(200),
 });
 
-export async function handleSignup(raw: unknown, headers: Headers): Promise<ApiResult> {
+async function signupImpl(raw: unknown, headers: Headers): Promise<ApiResult> {
   if (!raw || typeof raw !== "object") return BAD_REQUEST;
   const body = raw as Record<string, unknown>;
   const ip = clientIp(headers);
@@ -117,7 +117,7 @@ const invoiceSchema = z.object({
 });
 
 /** Paga uma fatura: vale o `accessToken` da assinatura OU a sessão da escola da mesma instituição. */
-export async function handleInvoicePay(raw: unknown, headers: Headers): Promise<ApiResult> {
+async function invoicePayImpl(raw: unknown, headers: Headers): Promise<ApiResult> {
   if (!rateLimit(`invoice-pay:${clientIp(headers)}`, 10, TEN_MIN)) return TOO_MANY;
   if (!paymentsConfigured()) return OFFLINE;
   const parsed = invoiceSchema.safeParse(raw);
@@ -135,6 +135,23 @@ export async function handleInvoicePay(raw: unknown, headers: Headers): Promise<
   try {
     const r = await payInvoice(inv.id, method, card);
     return { status: 200, body: { status: r.status, paymentStatus: r.paymentStatus, message: r.message ?? null } };
+  } catch (e) {
+    return failure(e, "plano/fatura");
+  }
+}
+
+/** Qualquer falha fora dos erros conhecidos (consulta ao banco, sessão…) vira a resposta genérica; só `e.message` é logado. */
+export async function handleSignup(raw: unknown, headers: Headers): Promise<ApiResult> {
+  try {
+    return await signupImpl(raw, headers);
+  } catch (e) {
+    return failure(e, "plano/assinar");
+  }
+}
+
+export async function handleInvoicePay(raw: unknown, headers: Headers): Promise<ApiResult> {
+  try {
+    return await invoicePayImpl(raw, headers);
   } catch (e) {
     return failure(e, "plano/fatura");
   }

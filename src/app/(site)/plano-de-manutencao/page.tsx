@@ -23,10 +23,10 @@ export default async function PlanPage() {
   const maxLimit = tiers.reduce((m, t) => Math.max(m, t.equipmentLimit), 0);
   const faqs: [string, string][] = [
     ["Como funciona a carência?", `Os reparos corretivos passam a ser cobertos ${s.planGraceDays} dias depois da ativação. Desde o primeiro dia você já cadastra equipamentos e abre chamados.`],
-    ["Peças e frete estão incluídos?", "Não. A faixa dá desconto nas peças; peças e frete são cobrados à parte, com orçamento antes de qualquer serviço."],
+    ["A mão de obra está incluída?", "Sim. A mão de obra dos reparos dos equipamentos cadastrados no plano está incluída. As peças têm o desconto da faixa, são orçadas antes da troca e nada é trocado sem o \"ok\" da escola no chamado."],
     ["Posso cancelar?", `O plano mensal pode ser cancelado pelo responsável depois da permanência mínima de ${s.planMinMonths} meses. O plano anual vale pelo ano pago.`],
     ["Como é a renovação do plano anual?", "Enviamos a fatura 30 dias antes do fim do período e um lembrete 7 dias antes. Você paga com Pix, boleto ou cartão."],
-    ["Atendem minha cidade?", `O plano atende a região ${s.serviceRegionLabel}. Fora dela, peça uma proposta e avaliamos.`],
+    ["E se minha escola fica fora da região?", `As revisões no local são na região ${s.serviceRegionLabel}. Fora dela, a revisão é por envio do equipamento: a ida é por conta da escola e a volta por conta da Simumed.`],
     ["Quanto tempo leva para responderem um chamado?", "Respondemos em até 1 dia útil."],
   ];
   return (
@@ -85,7 +85,7 @@ export default async function PlanPage() {
             <h2 className="flex items-center gap-2 text-xl font-bold"><ShieldCheck className="size-5 text-brand" aria-hidden /> O que está incluído</h2>
             <ul className="mt-4 space-y-3 text-[15px]">
               {[
-                [Wrench, "Revisões preventivas e reparos corretivos dos equipamentos cadastrados"],
+                [Wrench, "Revisões preventivas e reparos corretivos dos equipamentos cadastrados, com a mão de obra incluída"],
                 [ClipboardList, "Cadastro e histórico dos equipamentos na área da escola"],
                 [MessageSquareText, `Chamados com fotos e resposta em até 1 dia útil`],
               ].map(([Icon, text]) => {
@@ -99,9 +99,9 @@ export default async function PlanPage() {
           <div className="card p-6">
             <h2 className="flex items-center gap-2 text-xl font-bold"><X className="size-5 text-danger" aria-hidden /> O que não está incluído</h2>
             <ul className="mt-4 space-y-3 text-[15px] text-text">
-              <li>Peças, exceto o desconto em peças da sua faixa.</li>
-              <li>Frete de equipamentos e peças.</li>
-              <li>Atendimento fora da região {s.serviceRegionLabel}.</li>
+              <li>Peças: têm o desconto da sua faixa, mas são cobradas à parte, com orçamento antes da troca.</li>
+              <li>Frete de ida do equipamento enviado para revisão fora da região {s.serviceRegionLabel} (a volta é por conta da Simumed).</li>
+              <li>Defeito que já existia antes do plano, apontado na vistoria de entrada: orçado à parte.</li>
             </ul>
           </div>
         </div>
@@ -111,10 +111,10 @@ export default async function PlanPage() {
         <SectionHeading eyebrow="Regras" title="Combinados do plano" />
         <ul className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[
-            ["Carência", `${s.planGraceDays} dias para reparos corretivos, a partir da ativação.`],
+            ["Carência e vistoria", `${s.planGraceDays} dias para reparos corretivos, a partir da ativação. A primeira revisão é a vistoria de entrada: defeito que já existia é orçado à parte, com o desconto do plano.`],
             ["Permanência", `${s.planMinMonths} meses no plano mensal. O plano anual vale pelo ano pago.`],
-            ["Região", `Atendimento em ${s.serviceRegionLabel}.`],
-            ["Peças e frete", "Cobrados à parte, com orçamento antes. A faixa dá desconto nas peças."],
+            ["Região e envio", `Revisões no local em ${s.serviceRegionLabel}; fora dela, por envio do equipamento (ida por conta da escola, volta por conta da Simumed).`],
+            ["Peças", "Com o desconto da faixa e orçadas antes da troca; nada é trocado sem o \"ok\" da escola."],
           ].map(([t, d]) => (
             <li key={t} className="card p-5">
               <p className="font-semibold text-ink">{t}</p>
