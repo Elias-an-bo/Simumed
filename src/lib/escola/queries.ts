@@ -1,0 +1,83 @@
+import { prisma } from "@/lib/db";
+import { addMonths, revisionsDue, yearSavingsCents } from "@/lib/plano/regras";
+
+const DAY_MS = 86_400_000;
+
+/** A assinatura mais recente que não seja PENDING, ou null. */
+export function getCurrentSubscription(institutionId: string) {
+  return prisma.subscription.findFirst({
+    where: { institutionId, status: { not: "PENDING" } },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+/** Início do ano de contrato que contém `now`: recomeça a cada aniversário de `startedAt`. */
+export function contractYearStart(startedAt: Date, now: Date): Date {
+  let start = startedAt;
+  for (let k = 1; addMonths(startedAt, 12 * k).getTime() <= now.getTime(); k++) start = addMonths(startedAt, 12 * k);
+  return start;
+}
+
+type Part = { fullCents: number; discountedCents: number };
+const asParts = (json: unknown): Part[] =>
+  Array.isArray(json)
+    ? json.filter((p): p is Part => !!p && typeof p.fullCents === "number" && typeof p.discountedCents === "number")
+    : [];
+
+export async function getOverview(institutionId: string, now: Date) {
+  const subscription = await getCurrentSubscription(institutionId);
+  const [equipmentCount, openTickets] = await Promise.all([
+    prisma.equipment.count({ where: { institutionId, archivedAt: null } }),
+    prisma.ticket.count({ where: { institutionId, status: { notIn: ["DONE", "CANCELED"] } } }),
+  ]);
+
+  let savings = 0;
+  let nextRevision: Date | null = null;
+  let revisionsPending = 0;
+  if (subscription?.startedAt) {
+    const yearStart = contractYearStart(subscription.startedAt, now);
+    const yearEnd = addMonths(yearStart, 12);
+    const records = await prisma.serviceRecord.findMany({
+      where: { equipment: { institutionId }, performedAt: { gte: yearStart, lt: yearEnd } },
+      select: { type: true, laborReferenceCents: true, parts: true },
+    });
+    savings = yearSavingsCents(records.map((r) => ({ laborReferenceCents: r.laborReferenceCents, parts: asParts(r.parts) })));
+    const done = records.filter((r) => r.type === "PREVENTIVE").length;
+    revisionsPending = revisionsDue({ startedAt: subscription.startedAt, revisionsPerYear: subscription.revisionsPerYear }, done, now);
+    const milestones = [new Date(yearStart.getTime() + 30 * DAY_MS), addMonths(yearStart, 6)].slice(0, subscription.revisionsPerYear);
+    nextRevision = milestones[done] ?? new Date(yearEnd.getTime() + 30 * DAY_MS);
+  }
+
+  return {
+    subscription,
+    nextRevision,
+    revisionsPending,
+    openTickets,
+    yearSavingsCents: savings,
+    equipmentCount,
+    equipmentLimit: subscription?.equipmentLimit ?? 0,
+  };
+}
+
+export function listEquipment(institutionId: string, opts: { archived?: boolean } = {}) {
+  return prisma.equipment.findMany({
+    where: { institutionId, archivedAt: opts.archived ? { not: null } : null },
+    orderBy: { name: "asc" },
+  });
+}
+
+/** null se o equipamento for de outra instituição. */
+export function getEquipment(institutionId: string, id: string) {
+  return prisma.equipment.findFirst({
+    where: { id, institutionId },
+    include: { records: { orderBy: { performedAt: "desc" } } },
+  });
+}
+
+export function listTeam(institutionId: string) {
+  return prisma.clientUser.findMany({
+    where: { institutionId },
+    orderBy: [{ removedAt: { sort: "asc", nulls: "first" } }, { createdAt: "asc" }],
+    select: { id: true, name: true, email: true, role: true, removedAt: true, lastLoginAt: true },
+  });
+}
