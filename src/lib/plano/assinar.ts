@@ -67,6 +67,34 @@ export async function resolveInstitutionAndOwner(
   return { institution, user };
 }
 
+/** Cancela as assinaturas PENDING da instituição (e suas faturas abertas); devolve as que já existem no provedor. */
+export async function replacePendingSubscriptions(tx: Tx, institutionId: string, now: Date) {
+  const replaced = await tx.subscription.findMany({
+    where: { institutionId, status: "PENDING", mpPreapprovalId: { not: null } },
+    select: { id: true, mpPreapprovalId: true },
+  });
+  await tx.invoice.updateMany({ where: { status: "OPEN", subscription: { institutionId, status: "PENDING" } }, data: { status: "CANCELED" } });
+  await tx.subscription.updateMany({
+    where: { institutionId, status: "PENDING" },
+    data: { status: "CANCELED", canceledAt: now, cancelReason: "substituída por nova tentativa" },
+  });
+  return replaced;
+}
+
+/** Assinaturas substituídas que já existem no provedor não podem continuar cobrando: cancela (sem falhar o cadastro). */
+export async function cancelReplacedAtProvider(replaced: { id: string; mpPreapprovalId: string | null }[]) {
+  for (const old of replaced) {
+    try {
+      await getPaymentProvider().cancelSubscription(old.mpPreapprovalId!);
+    } catch (e) {
+      console.error("[plano] falha ao cancelar assinatura substituída no provedor:", e instanceof Error ? e.message : "erro");
+      await prisma.subscriptionEvent
+        .create({ data: { subscriptionId: old.id, type: "manual-review", message: "Falha ao cancelar a assinatura no provedor após substituição; revisar manualmente para evitar cobrança" } })
+        .catch(() => {});
+    }
+  }
+}
+
 export async function startSignup(input: SignupInput, ip: string): Promise<SignupResult> {
   const settings = await getSettings();
   const tier = await prisma.planTier.findUnique({ where: { slug: input.tierSlug } });
@@ -77,18 +105,7 @@ export async function startSignup(input: SignupInput, ip: string): Promise<Signu
       const now = new Date();
       const { institution, user } = await resolveInstitutionAndOwner(tx, input.institution, input.owner, ["ACTIVE", "PAST_DUE"]);
 
-      const replaced = await tx.subscription.findMany({
-        where: { institutionId: institution.id, status: "PENDING", mpPreapprovalId: { not: null } },
-        select: { id: true, mpPreapprovalId: true },
-      });
-      await tx.invoice.updateMany({
-        where: { status: "OPEN", subscription: { institutionId: institution.id, status: "PENDING" } },
-        data: { status: "CANCELED" },
-      });
-      await tx.subscription.updateMany({
-        where: { institutionId: institution.id, status: "PENDING" },
-        data: { status: "CANCELED", canceledAt: now, cancelReason: "substituída por nova tentativa" },
-      });
+      const replaced = await replacePendingSubscriptions(tx, institution.id, now);
 
       const annual = input.billing === "ANNUAL";
       const priceCents = annual ? tier.annualCents : tier.monthlyCents;
@@ -131,17 +148,7 @@ export async function startSignup(input: SignupInput, ip: string): Promise<Signu
     out = await run();
   }
 
-  // Assinaturas substituídas que já existem no provedor não podem continuar cobrando: cancela (sem falhar o cadastro).
-  for (const old of out.replaced) {
-    try {
-      await getPaymentProvider().cancelSubscription(old.mpPreapprovalId!);
-    } catch (e) {
-      console.error("[plano] falha ao cancelar assinatura substituída no provedor:", e instanceof Error ? e.message : "erro");
-      await prisma.subscriptionEvent
-        .create({ data: { subscriptionId: old.id, type: "manual-review", message: "Falha ao cancelar a assinatura no provedor após substituição; revisar manualmente para evitar cobrança" } })
-        .catch(() => {});
-    }
-  }
+  await cancelReplacedAtProvider(out.replaced);
   return out.result;
 }
 

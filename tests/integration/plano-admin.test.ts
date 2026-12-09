@@ -250,6 +250,9 @@ describe("chamados", () => {
     const done = await prisma.ticket.findUniqueOrThrow({ where: { id: t2.id } });
     expect(done.status).toBe("DONE");
     expect(done.closedAt).not.toBeNull();
+    expect(mail.updated).toHaveBeenCalledTimes(2);
+    expect(mail.updated.mock.calls[1][0]).toBe(x.owner.email);
+    expect(mail.updated.mock.calls[1][2]).toMatchObject({ statusLabel: "Concluído" });
     expect((await setTicketStatusAction(99999999, "DONE")).ok).toBe(false);
     expect((await setTicketStatusAction(t2.number, "INVALIDO" as never)).ok).toBe(false);
   });
@@ -407,6 +410,19 @@ describe("assinatura faturada criada pelo painel", () => {
     const r2 = await createInvoicedSubscriptionAction(form({ ownerEmail: other.owner.email }));
     expect(r2.ok).toBe(false);
     expect(mail.welcome).not.toHaveBeenCalled();
+  });
+
+  it("CNPJ com assinatura PENDING: ela é substituída (cancelada, faturas e provedor)", async () => {
+    const old = await make({ billing: "MONTHLY_CARD", status: "PENDING" });
+    const inv = await invoice(old.sub.id);
+    const r = await createInvoicedSubscriptionAction(form({ cnpj: old.inst.cnpj, ownerEmail: old.owner.email }));
+    expect(r.ok).toBe(true);
+    const was = await prisma.subscription.findUniqueOrThrow({ where: { id: old.sub.id } });
+    expect(was.status).toBe("CANCELED");
+    expect((await prisma.invoice.findUniqueOrThrow({ where: { id: inv.id } })).status).toBe("CANCELED");
+    expect(provider.cancelSubscription).toHaveBeenCalledWith(old.sub.mpPreapprovalId);
+    const sub = await prisma.subscription.findUniqueOrThrow({ where: { id: (r as { id: string }).id } });
+    expect([sub.status, sub.billing, sub.institutionId]).toEqual(["ACTIVE", "INVOICED", old.inst.id]);
   });
 
   it("dados inválidos são recusados sem criar nada", async () => {

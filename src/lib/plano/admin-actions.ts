@@ -14,7 +14,7 @@ import { getPaymentProvider } from "@/lib/payments";
 import type { PaymentMethodValue } from "@/lib/payments/types";
 import { getSettings } from "@/lib/settings";
 import { slugify } from "@/lib/text";
-import { isUniqueViolation, resolveInstitutionAndOwner } from "./assinar";
+import { cancelReplacedAtProvider, isUniqueViolation, replacePendingSubscriptions, resolveInstitutionAndOwner } from "./assinar";
 import { cancelSubscriptionCore } from "./cancelar";
 import { sendRevisionScheduled, sendTicketUpdated, sendWelcome } from "./emails";
 import { SignupError } from "./erros";
@@ -79,8 +79,9 @@ export async function createInvoicedSubscriptionAction(fd: FormData): Promise<{ 
   const run = () =>
     prisma.$transaction(async (tx) => {
       const now = new Date();
-      // CNPJ com plano em andamento (inclusive aguardando pagamento) não ganha outro: cancele o anterior antes
-      const { user } = await resolveInstitutionAndOwner(tx, institution.data, owner.data, ["PENDING", "ACTIVE", "PAST_DUE"]);
+      // mesmas regras do cadastro pelo site: ACTIVE/PAST_DUE recusa; PENDING é substituída
+      const { user } = await resolveInstitutionAndOwner(tx, institution.data, owner.data, ["ACTIVE", "PAST_DUE"]);
+      const replaced = await replacePendingSubscriptions(tx, user.institutionId, now);
       const dates = activationDates(now, { billing: "INVOICED", graceDays: settings.planGraceDays, minMonths: settings.planMinMonths });
       const sub = await tx.subscription.create({
         data: {
@@ -104,7 +105,7 @@ export async function createInvoicedSubscriptionAction(fd: FormData): Promise<{ 
           invoices: { create: { amountCents: tier.annualCents, periodStart: now, periodEnd: addMonths(now, 12), dueAt } },
         },
       });
-      return { sub, user, now };
+      return { sub, user, now, replaced };
     });
 
   let out;
@@ -121,6 +122,7 @@ export async function createInvoicedSubscriptionAction(fd: FormData): Promise<{ 
     throw e;
   }
 
+  await cancelReplacedAtProvider(out.replaced);
   try {
     const token = await createLoginToken(out.user.id, out.now);
     await sendWelcome(out.user.email, out.user.name, out.sub.tierName, loginLinkUrl(token));
@@ -264,6 +266,12 @@ export async function setTicketStatusAction(ticketNumber: number, status: Ticket
     data: { status, ...(status === "DONE" ? { closedAt: new Date() } : {}) },
   });
   if (count !== 1) return fail("O chamado mudou enquanto você alterava. Recarregue e confira.");
+  try {
+    const to = await ticketRecipient(ticket);
+    if (to) await sendTicketUpdated(to.email, to.name, { number: ticket.number, title: ticket.title, statusLabel: TICKET_STATUS_LABEL[status] });
+  } catch (e) {
+    console.error("[painel] e-mail de mudança de situação falhou:", e instanceof Error ? e.message : "falha");
+  }
   refresh();
   return ok;
 }
