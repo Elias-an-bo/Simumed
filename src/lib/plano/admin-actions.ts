@@ -20,7 +20,7 @@ import { sendRevisionScheduled, sendTicketUpdated, sendWelcome } from "./emails"
 import { SignupError } from "./erros";
 import { markInvoicePaid } from "./faturas";
 import { TICKET_STATUS_LABEL } from "./labels";
-import { activationDates, addMonths, canTransition } from "./regras";
+import { activationDates, addMonths, canTransition, dbInt } from "./regras";
 import { signupSchema } from "./schema";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -54,8 +54,8 @@ async function ticketRecipient(t: { institutionId: string; openedById: string | 
 }
 
 const ticketByNumber = (n: unknown) => {
-  const number = Number(n);
-  return Number.isInteger(number) ? prisma.ticket.findUnique({ where: { number } }) : Promise.resolve(null);
+  const number = dbInt(n);
+  return number === null ? Promise.resolve(null) : prisma.ticket.findUnique({ where: { number } });
 };
 
 // ---------- assinaturas ----------
@@ -164,7 +164,16 @@ export async function changeTierAction(subscriptionId: string, tierId: string): 
     if (atProvider) {
       // devolve ao provedor o valor que vale no banco
       const cur = await prisma.subscription.findUnique({ where: { id: sub.id }, select: { priceCents: true, status: true } });
-      if (cur && (cur.status === "ACTIVE" || cur.status === "PAST_DUE")) await getPaymentProvider().updateSubscriptionAmount(sub.mpPreapprovalId!, cur.priceCents).catch(() => {});
+      if (cur && (cur.status === "ACTIVE" || cur.status === "PAST_DUE")) {
+        try {
+          await getPaymentProvider().updateSubscriptionAmount(sub.mpPreapprovalId!, cur.priceCents);
+        } catch (e) {
+          console.error("[painel] falha ao devolver o valor da assinatura no provedor:", e instanceof Error ? e.message : "falha");
+          await prisma.subscriptionEvent.create({
+            data: { subscriptionId: sub.id, type: "manual-review", message: `Troca de faixa em conflito: o valor no Mercado Pago pode estar errado (deveria ser ${(cur.priceCents / 100).toFixed(2).replace(".", ",")}); revisar manualmente para evitar cobrança indevida` },
+          });
+        }
+      }
     }
     return fail("A assinatura mudou enquanto você alterava a faixa. Recarregue e confira.");
   }
@@ -204,11 +213,11 @@ export async function markInvoicePaidAction(invoiceId: string, method: PaymentMe
   return r;
 }
 
-export async function toggleInvoiceNfAction(invoiceId: string): Promise<ActionResult> {
+/** Define se a nota fiscal foi emitida (valor explícito: repetir ou usar uma aba velha não inverte nada). */
+export async function setInvoiceNfAction(invoiceId: string, issued: boolean): Promise<ActionResult> {
   await requireAdmin();
-  // um único UPDATE alterna: dois cliques seguidos não se perdem nem se repetem
-  const n = await prisma.$executeRaw`UPDATE "Invoice" SET "nfIssued" = NOT "nfIssued", "updatedAt" = now() WHERE id = ${String(invoiceId)} AND status = 'PAID'`;
-  if (n !== 1) return fail("Só faturas pagas têm nota fiscal.");
+  const { count } = await prisma.invoice.updateMany({ where: { id: String(invoiceId), status: "PAID" }, data: { nfIssued: issued === true } });
+  if (count !== 1) return fail("Só faturas pagas têm nota fiscal.");
   refresh();
   return ok;
 }

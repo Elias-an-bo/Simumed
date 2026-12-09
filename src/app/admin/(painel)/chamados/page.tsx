@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AdminTitle, Tabs, TicketStatusBadge } from "@/components/admin/ui";
 import { prisma } from "@/lib/db";
 import { fmtDate } from "@/lib/escola/format";
+import { dbInt } from "@/lib/plano/regras";
 import { TICKET_TYPE_LABEL } from "@/lib/plano/labels";
 import { ticketsWithoutResponse } from "@/lib/plano/pendencias";
 
@@ -18,7 +19,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
     prisma.ticket.findMany({
       where: {
         ...(filter === "abertos" ? { status: { notIn: [...FINAL] } } : filter === "encerrados" ? { status: { in: [...FINAL] } } : filter === "sem-resposta" ? { id: { in: [...lateIds] } } : {}),
-        ...(q ? { OR: [{ title: { contains: q, mode: "insensitive" } }, { institution: { name: { contains: q, mode: "insensitive" } } }, ...(Number(q) ? [{ number: Number(q) }] : [])] } : {}),
+        ...(q ? { OR: [{ title: { contains: q, mode: "insensitive" } }, { institution: { name: { contains: q, mode: "insensitive" } } }, ...(dbInt(q) ? [{ number: dbInt(q)! }] : [])] } : {}),
       },
       orderBy: { createdAt: "desc" },
       take: 100,

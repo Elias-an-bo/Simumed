@@ -8,12 +8,12 @@ import { prisma } from "@/lib/db";
 import { fmtDate, fmtDateTime } from "@/lib/escola/format";
 import { addServiceRecordAction, scheduleTicketAction, setTicketStatusAction, staffMessageAction } from "@/lib/plano/admin-actions";
 import { MESSAGE_AUTHOR_LABEL, TICKET_STATUS_LABEL, TICKET_TYPE_LABEL } from "@/lib/plano/labels";
-import { TICKET_TRANSITIONS } from "@/lib/plano/regras";
+import { dbInt, TICKET_TRANSITIONS } from "@/lib/plano/regras";
 
 export default async function TicketDetail({ params }: { params: Promise<{ numero: string }> }) {
   const { numero } = await params;
-  const n = Number(numero);
-  if (!Number.isInteger(n)) notFound();
+  const n = dbInt(numero);
+  if (n === null) notFound();
   const ticket = await prisma.ticket.findUnique({
     where: { number: n },
     include: {

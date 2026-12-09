@@ -80,6 +80,14 @@ export function canCancel(
   return { ok: true };
 }
 
+/** Número inteiro positivo que cabe no Int do banco (nº de chamado/assinatura); null caso contrário (ex.: um CNPJ digitado na busca). */
+export function dbInt(v: unknown): number | null {
+  const s = String(v ?? "").trim();
+  if (!/^\d{1,10}$/.test(s)) return null;
+  const n = Number(s);
+  return n >= 1 && n <= 2_147_483_647 ? n : null;
+}
+
 export function equipmentLimitReached(activeCount: number, limit: number): boolean {
   return activeCount >= limit;
 }

@@ -4,6 +4,7 @@ import { AdminTitle, SubscriptionStatusBadge, Tabs } from "@/components/admin/ui
 import type { SubscriptionStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { fmtDate } from "@/lib/escola/format";
+import { dbInt } from "@/lib/plano/regras";
 import { BILLING_LABEL, SUBSCRIPTION_STATUS_LABEL } from "@/lib/plano/labels";
 import { formatBRL } from "@/lib/money";
 
@@ -16,7 +17,7 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
       where: {
         ...(valid ? { status: valid } : {}),
         ...(q
-          ? { OR: [{ institution: { name: { contains: q, mode: "insensitive" } } }, { institution: { legalName: { contains: q, mode: "insensitive" } } }, ...(digits ? [{ institution: { cnpj: { contains: digits } } }] : []), ...(Number(q) ? [{ number: Number(q) }] : [])] }
+          ? { OR: [{ institution: { name: { contains: q, mode: "insensitive" } } }, { institution: { legalName: { contains: q, mode: "insensitive" } } }, ...(digits ? [{ institution: { cnpj: { contains: digits } } }] : []), ...(dbInt(q) ? [{ number: dbInt(q)! }] : [])] }
           : {}),
       },
       orderBy: { createdAt: "desc" },

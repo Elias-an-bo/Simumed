@@ -45,7 +45,11 @@ export class FakePaymentProvider implements PaymentProvider {
   }
   async cancelSubscription(_id: string): Promise<void> {}
   async updateSubscriptionCard(_id: string, _cardToken: string): Promise<void> {}
-  async updateSubscriptionAmount(_id: string, _amountCents: number): Promise<void> {}
+  /** Chamadas de updateSubscriptionAmount, para testes conferirem. */
+  amountUpdates: { id: string; amountCents: number }[] = [];
+  async updateSubscriptionAmount(id: string, amountCents: number): Promise<void> {
+    this.amountUpdates.push({ id, amountCents });
+  }
   /** O id da cobrança é repassado como preapprovalId (e como sufixo do paymentId), para testes poderem encadear. */
   async getAuthorizedPayment(id: string): Promise<AuthorizedPayment> {
     return { id, preapprovalId: id, status: "processed", paymentId: `fake-pay-${id}`, paymentStatus: "approved", amountCents: 0, debitDate: new Date() };

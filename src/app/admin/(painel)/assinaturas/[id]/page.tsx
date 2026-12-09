@@ -10,7 +10,7 @@ import { formatCep } from "@/lib/cep";
 import { formatDocument } from "@/lib/documents";
 import { fmtDate, fmtDateTime } from "@/lib/escola/format";
 import { formatBRL } from "@/lib/money";
-import { addServiceRecordAction, adminCancelSubscriptionAction, changeTierAction, markInvoicePaidAction, resolveManualReviewAction, schedulePreventiveAction, toggleInvoiceNfAction } from "@/lib/plano/admin-actions";
+import { addServiceRecordAction, adminCancelSubscriptionAction, changeTierAction, markInvoicePaidAction, resolveManualReviewAction, schedulePreventiveAction, setInvoiceNfAction } from "@/lib/plano/admin-actions";
 import { BILLING_LABEL, EQUIPMENT_STATUS_LABEL, TICKET_TYPE_LABEL } from "@/lib/plano/labels";
 import { unresolvedManualReviews } from "@/lib/plano/pendencias";
 
@@ -102,7 +102,7 @@ export default async function SubscriptionDetail({ params }: { params: Promise<{
                   </div>
                   <div className="lg:w-72">
                     {inv.status === "OPEN" && <ValueForm action={markInvoicePaidAction.bind(null, inv.id)} label="Baixar como paga, recebida por" submit="Baixar" options={[...METHODS]} confirm="Marcar esta fatura como paga? O plano é renovado como se o pagamento tivesse sido aprovado." />}
-                    {inv.status === "PAID" && <ConfirmButton action={toggleInvoiceNfAction.bind(null, inv.id)} label={inv.nfIssued ? "Desmarcar nota fiscal" : "Marcar nota fiscal emitida"} confirm={inv.nfIssued ? "Desmarcar a nota fiscal desta fatura?" : "Confirmar que a nota fiscal desta fatura foi emitida?"} />}
+                    {inv.status === "PAID" && <ConfirmButton action={setInvoiceNfAction.bind(null, inv.id, !inv.nfIssued)} label={inv.nfIssued ? "Desmarcar nota fiscal" : "Marcar nota fiscal emitida"} confirm={inv.nfIssued ? "Desmarcar a nota fiscal desta fatura?" : "Confirmar que a nota fiscal desta fatura foi emitida?"} />}
                   </div>
                 </li>
               ))}

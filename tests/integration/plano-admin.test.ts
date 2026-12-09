@@ -49,7 +49,7 @@ import {
   schedulePreventiveAction,
   setTicketStatusAction,
   staffMessageAction,
-  toggleInvoiceNfAction,
+  setInvoiceNfAction,
 } from "@/lib/plano/admin-actions";
 import { getPendingCounts } from "@/lib/plano/pendencias";
 import { getEquipment, getOverview } from "@/lib/escola/queries";
@@ -213,11 +213,18 @@ describe("pendências", () => {
     await invoice(x.sub.id, { status: "OPEN" });
     await invoice(x.sub.id, { status: "PAID", nfIssued: true });
     expect((await getPendingCounts(now)).invoicesWithoutNf).toBe(base + 1);
-    expect(await toggleInvoiceNfAction(inv.id)).toEqual({ ok: true });
+    expect(await setInvoiceNfAction(inv.id, true)).toEqual({ ok: true });
     expect((await getPendingCounts(now)).invoicesWithoutNf).toBe(base);
     expect((await prisma.invoice.findUniqueOrThrow({ where: { id: inv.id } })).nfIssued).toBe(true);
-    await toggleInvoiceNfAction(inv.id);
+    // explícito e idempotente: repetir (ou aba velha) não inverte
+    expect(await setInvoiceNfAction(inv.id, true)).toEqual({ ok: true });
+    expect((await prisma.invoice.findUniqueOrThrow({ where: { id: inv.id } })).nfIssued).toBe(true);
+    expect((await getPendingCounts(now)).invoicesWithoutNf).toBe(base);
+    expect(await setInvoiceNfAction(inv.id, false)).toEqual({ ok: true });
+    expect(await setInvoiceNfAction(inv.id, false)).toEqual({ ok: true });
     expect((await getPendingCounts(now)).invoicesWithoutNf).toBe(base + 1);
+    const open = await invoice(x.sub.id);
+    expect((await setInvoiceNfAction(open.id, true)).ok).toBe(false);
   });
 
   it("revisão manual no Mercado Pago: conta até ser marcada como resolvida (idempotente)", async () => {
@@ -367,6 +374,28 @@ describe("atendimentos", () => {
     const r = await addServiceRecordAction(x.equipment.id, t.number, fd({ type: "PREVENTIVE", performedAt: "2026-12-01", technician: "Téc", description: "Revisão", laborReferenceCents: "0", parts: "[]" }));
     expect(r.ok).toBe(false);
     expect((await addServiceRecordAction("inexistente", null, fd({ type: "PREVENTIVE", performedAt: "2026-12-01", technician: "Téc", description: "Revisão", laborReferenceCents: "0", parts: "[]" }))).ok).toBe(false);
+  });
+});
+
+describe("provedor de teste", () => {
+  it("o fake registra a mudança de valor", async () => {
+    const { FakePaymentProvider } = await import("@/lib/payments/fake");
+    const fake = new FakePaymentProvider();
+    await fake.updateSubscriptionAmount("pre-1", 25000);
+    expect(fake.amountUpdates).toEqual([{ id: "pre-1", amountCents: 25000 }]);
+  });
+});
+
+describe("busca e números fora do Int", () => {
+  it("busca por CNPJ de 14 dígitos não derruba as listas; chamado com número gigante é não encontrado", async () => {
+    const { default: SubscriptionsPage } = await import("@/app/admin/(painel)/assinaturas/page");
+    const { default: TicketsPage } = await import("@/app/admin/(painel)/chamados/page");
+    const { default: TicketDetail } = await import("@/app/admin/(painel)/chamados/[numero]/page");
+    await expect(SubscriptionsPage({ searchParams: Promise.resolve({ q: "12345678000199" }) })).resolves.toBeTruthy();
+    await expect(TicketsPage({ searchParams: Promise.resolve({ q: "12345678000199" }) })).resolves.toBeTruthy();
+    await expect(TicketDetail({ params: Promise.resolve({ numero: "12345678000199" }) })).rejects.toMatchObject({ digest: expect.stringContaining("NEXT_HTTP_ERROR_FALLBACK;404") });
+    expect(await setTicketStatusAction(12345678000199 as number, "DONE")).toEqual({ ok: false, error: "Não encontrado." });
+    expect((await staffMessageAction(99999999999, fd({ body: "oi" }))).ok).toBe(false);
   });
 });
 
@@ -554,6 +583,33 @@ describe("troca de faixa", () => {
     vi.restoreAllMocks();
   });
 
+  it("conflito: devolve o valor ao provedor; se isso falhar, loga e cria revisão manual", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const x = await make({ billing: "MONTHLY_CARD" });
+    // outra troca vence a corrida enquanto o provedor responde
+    provider.updateSubscriptionAmount.mockImplementationOnce(async () => {
+      await prisma.subscription.update({ where: { id: x.sub.id }, data: { tierId: tierB, tierName: "Faixa B", priceCents: 25000 } });
+    });
+    const r = await changeTierAction(x.sub.id, tierB);
+    expect(r.ok).toBe(false);
+    expect(provider.updateSubscriptionAmount).toHaveBeenCalledTimes(2);
+    expect(provider.updateSubscriptionAmount).toHaveBeenLastCalledWith(x.sub.mpPreapprovalId, 25000);
+    expect(await prisma.subscriptionEvent.count({ where: { subscriptionId: x.sub.id, type: "manual-review" } })).toBe(0);
+
+    const y = await make({ billing: "MONTHLY_CARD" });
+    provider.updateSubscriptionAmount
+      .mockImplementationOnce(async () => {
+        await prisma.subscription.update({ where: { id: y.sub.id }, data: { tierId: tierB, tierName: "Faixa B", priceCents: 25000 } });
+      })
+      .mockRejectedValueOnce(new Error("Mercado Pago 500"));
+    expect((await changeTierAction(y.sub.id, tierB)).ok).toBe(false);
+    const ev = await prisma.subscriptionEvent.findMany({ where: { subscriptionId: y.sub.id, type: "manual-review" } });
+    expect(ev).toHaveLength(1);
+    expect(ev[0].message).toMatch(/Mercado Pago/);
+    expect((await getPendingCounts(new Date())).manualReview).toBeGreaterThan(0);
+    vi.restoreAllMocks();
+  });
+
   it("anual: usa o preço anual, sem provedor; mesma faixa, faixa inexistente e assinatura cancelada são recusadas", async () => {
     const x = await make({ billing: "ANNUAL" });
     expect(await changeTierAction(x.sub.id, tierB)).toEqual({ ok: true });
@@ -597,7 +653,7 @@ describe("faixas e acesso", () => {
       () => adminCancelSubscriptionAction(x.sub.id, "x"),
       () => changeTierAction(x.sub.id, tierB),
       () => markInvoicePaidAction(inv.id, "PIX"),
-      () => toggleInvoiceNfAction(inv.id),
+      () => setInvoiceNfAction(inv.id, true),
       () => staffMessageAction(t.number, fd({ body: "oi" })),
       () => setTicketStatusAction(t.number, "DONE"),
       () => scheduleTicketAction(t.number, "2027-01-10"),
