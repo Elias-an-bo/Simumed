@@ -26,6 +26,16 @@ const ONLY_MISSING = process.argv.includes("--only-missing");
 async function main() {
   const settings = await prisma.settings.upsert({ where: { id: "default" }, update: {}, create: { id: "default" } });
 
+  // faixas do plano de manutenção: só cria a que falta; preços editados no painel nunca são sobrescritos
+  const tiers = [
+    { slug: "essencial", name: "Essencial", equipmentLimit: 5, monthlyCents: 39000, annualCents: 390000, partsDiscountPercent: 15, position: 1 },
+    { slug: "laboratorio", name: "Laboratório", equipmentLimit: 15, monthlyCents: 89000, annualCents: 890000, partsDiscountPercent: 15, position: 2 },
+    { slug: "centro-de-simulacao", name: "Centro de Simulação", equipmentLimit: 40, monthlyCents: 189000, annualCents: 1890000, partsDiscountPercent: 20, position: 3 },
+  ];
+  for (const t of tiers) {
+    await prisma.planTier.upsert({ where: { slug: t.slug }, update: {}, create: { ...t, revisionsPerYear: 2 } });
+  }
+
   const catalog: CatalogItem[] = JSON.parse(readFileSync("data/catalogo.json", "utf8"));
   const costsPath = "data/private/custos.json";
   const costs: Record<string, { supplierCode: string; costCents: number }> = existsSync(costsPath)

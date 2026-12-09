@@ -15,7 +15,7 @@ export function OrderStatusBadge({ status }: { status: OrderStatusValue }) {
 }
 
 export const QUOTE_STATUS_LABEL = { NEW: "Novo", IN_PROGRESS: "Em andamento", ANSWERED: "Respondido", WON: "Fechado", LOST: "Perdido" } as const;
-export const QUOTE_TYPE_SHORT = { PRODUCTS: "Produtos", SOFTWARE: "Softwares", MAINTENANCE: "Manutenção", CONTACT: "Contato" } as const;
+export const QUOTE_TYPE_SHORT = { PRODUCTS: "Produtos", SOFTWARE: "Softwares", MAINTENANCE: "Manutenção", MAINTENANCE_PLAN: "Plano de manutenção", CONTACT: "Contato" } as const;
 
 export function QuoteStatusBadge({ status }: { status: keyof typeof QUOTE_STATUS_LABEL }) {
   const style = status === "NEW" ? "bg-warn-soft text-warn" : status === "WON" ? "bg-success-soft text-success" : status === "LOST" ? "bg-[#fdecec] text-danger" : "bg-brand-soft text-brand";

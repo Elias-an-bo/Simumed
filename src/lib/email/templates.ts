@@ -39,6 +39,7 @@ export function table(rows: [string, string][]): string {
 export const QUOTE_TYPE_LABEL: Record<string, string> = {
   PRODUCTS: "Orçamento de produtos",
   SOFTWARE: "Softwares de simulação",
+  MAINTENANCE_PLAN: "Plano de manutenção",
   MAINTENANCE: "Manutenção técnica",
   CONTACT: "Contato",
 };
