@@ -1,6 +1,6 @@
 # Plano de Manutenção Simumed — desenho
 
-Data: 2026-12-09 · Status: em revisão pelo dono
+Data: 2026-12-09 · Status: aprovado pelo dono ("ok" para preços, regras e região Grande São Paulo)
 
 ## Por que existe
 
@@ -104,8 +104,8 @@ Acima de 40 equipamentos, o caminho é "Pedir proposta".
 - **Revisões:** no local, para escolas dentro da região de atendimento. Fora dela, por envio do
   equipamento.
   - A região fica nas configurações, como lista de UFs e um texto livre (ex.: "Grande São Paulo").
-  - A proposta inicial é a Grande São Paulo, pelo DDD 11 do WhatsApp da Simumed; o dono confirma.
-- **Frete do envio:** ida por conta da escola, volta por conta da Simumed. É a proposta; o dono confirma.
+  - Região inicial: Grande São Paulo (confirmada pelo dono).
+- **Frete do envio:** ida por conta da escola, volta por conta da Simumed.
 - **Mão de obra:** inclusa em reparos de equipamentos cadastrados no plano.
 - **Peças:** com desconto e orçadas antes da troca. Nada é trocado sem o "ok" da escola no chamado.
 - **Carência de 30 dias** para reparos corretivos. A primeira revisão serve de **vistoria de entrada**:
