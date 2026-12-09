@@ -129,7 +129,9 @@ export function nextSubscriptionStatus(
 ): SubscriptionStatus {
   if (current === "CANCELED" || current === "EXPIRED") return current;
   if (ev.kind === "preapproval") {
-    if (ev.status === "authorized") return current === "PENDING" || current === "PAST_DUE" ? "ACTIVE" : current;
+    // "authorized" só ativa; o Mercado Pago mantém a assinatura authorized mesmo após cobrança recusada,
+    // então PAST_DUE só sai por cobrança aprovada (ou cancelamento)
+    if (ev.status === "authorized") return current === "PENDING" ? "ACTIVE" : current;
     // o SDK do Mercado Pago escreve "cancelled"; parte da documentação escreve "canceled"
     if (ev.status === "cancelled" || ev.status === "canceled") return "CANCELED";
     if (ev.status === "paused") return "PAST_DUE";

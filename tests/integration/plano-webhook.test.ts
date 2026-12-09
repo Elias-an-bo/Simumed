@@ -220,6 +220,20 @@ describe("rodada de correções", () => {
     expect(welcomeMails()).toHaveLength(1);
   });
 
+  it("authorized repetido depois de cobrança recusada continua PAST_DUE; cobrança aprovada volta a ACTIVE", async () => {
+    const { subscriptionId, preId } = await pendingSub();
+    stubPre({ id: preId, status: "authorized", externalReference: subscriptionId });
+    await handlePreapprovalNotification(preId);
+    stubAp({ id: "ap-pd", preapprovalId: preId, status: "processed", paymentStatus: "rejected" });
+    await handleAuthorizedPaymentNotification("ap-pd");
+    expect((await sub(subscriptionId)).status).toBe("PAST_DUE");
+    await handlePreapprovalNotification(preId);
+    expect((await sub(subscriptionId)).status).toBe("PAST_DUE");
+    stubAp({ id: "ap-pd", preapprovalId: preId, status: "processed", paymentStatus: "approved", debitDate: new Date(Date.now() + DAY) });
+    await handleAuthorizedPaymentNotification("ap-pd");
+    expect((await sub(subscriptionId)).status).toBe("ACTIVE");
+  });
+
   it("cancelled + cobrança aprovada simultâneas nunca terminam ACTIVE", async () => {
     for (let i = 0; i < 5; i++) {
       const { subscriptionId, preId } = await pendingSub();

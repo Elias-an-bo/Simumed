@@ -140,6 +140,8 @@ describe("nextSubscriptionStatus", () => {
   it("transições", () => {
     expect(nextSubscriptionStatus("PENDING", pre("authorized"))).toBe("ACTIVE");
     expect(nextSubscriptionStatus("CANCELED", pre("authorized"))).toBe("CANCELED");
+    expect(nextSubscriptionStatus("PAST_DUE", pre("authorized"))).toBe("PAST_DUE");
+    expect(nextSubscriptionStatus("ACTIVE", pre("authorized"))).toBe("ACTIVE");
     expect(nextSubscriptionStatus("ACTIVE", charge(false))).toBe("PAST_DUE");
     expect(nextSubscriptionStatus("PAST_DUE", charge(true))).toBe("ACTIVE");
     expect(nextSubscriptionStatus("ACTIVE", pre("cancelled"))).toBe("CANCELED");
