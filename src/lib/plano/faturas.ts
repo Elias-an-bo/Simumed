@@ -127,6 +127,11 @@ export async function applyInvoicePayment(
         });
       }
       const sub = inv.subscription;
+      if (approved && inv.status !== "CANCELED" && sub.status === "CANCELED") {
+        await tx.subscriptionEvent.create({
+          data: { subscriptionId: sub.id, type: "note", message: `Atenção: pagamento aprovado na fatura ${inv.number} de assinatura cancelada. Verifique e estorne se for o caso.` },
+        });
+      }
       if (becomesPaid && sub.startedAt && sub.status !== "CANCELED" && sub.status !== "PENDING") {
         const end = sub.currentPeriodEnd && sub.currentPeriodEnd > inv.periodEnd ? sub.currentPeriodEnd : inv.periodEnd;
         const start = sub.currentPeriodStart && sub.currentPeriodStart > inv.periodStart ? sub.currentPeriodStart : inv.periodStart;

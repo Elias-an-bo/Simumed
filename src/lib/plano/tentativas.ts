@@ -21,7 +21,7 @@ const RELEASED = "liberada";
 export async function withAttempt<T>(subscriptionId: string, scope: string, fn: (n: number) => Promise<{ value: T; retry: boolean }>): Promise<T> {
   const prefix = `${scope}:`;
   const [locks, results] = await Promise.all([
-    prisma.subscriptionEvent.findMany({ where: { subscriptionId, dedupeKey: { startsWith: prefix } }, select: { dedupeKey: true, createdAt: true } }),
+    prisma.subscriptionEvent.findMany({ where: { subscriptionId, type: "attempt", dedupeKey: { startsWith: prefix } }, select: { dedupeKey: true, createdAt: true } }),
     prisma.subscriptionEvent.findMany({ where: { subscriptionId, type: "attempt-result", message: { startsWith: prefix } }, select: { message: true } }),
   ]);
   const answered = new Set(results.map((r) => r.message.split(SEP)[0]));

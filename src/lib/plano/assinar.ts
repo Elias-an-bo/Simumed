@@ -34,6 +34,8 @@ export async function startSignup(input: SignupInput, ip: string): Promise<Signu
       const now = new Date();
       let institution = await tx.institution.findUnique({ where: { cnpj: input.institution.cnpj } });
       if (institution) {
+        // serializa cadastros simultâneos da mesma instituição (duplo clique, duas abas)
+        await tx.$queryRaw`SELECT id FROM "Institution" WHERE id = ${institution.id} FOR UPDATE`;
         const live = await tx.subscription.count({ where: { institutionId: institution.id, status: { in: ["ACTIVE", "PAST_DUE"] } } });
         if (live > 0) throw new SignupError("already-active", "Este CNPJ já tem um Plano de Manutenção ativo. Entre na área da escola para acessá-lo.");
       } else {
@@ -49,9 +51,9 @@ export async function startSignup(input: SignupInput, ip: string): Promise<Signu
         throw new SignupError("email-other-institution", "Este e-mail já está cadastrado em outra instituição. Use outro e-mail.");
       }
       if (!user) {
-        // Instituição que já tem responsável não ganha um novo dono só por informar o CNPJ.
-        const others = await tx.clientUser.count({ where: { institutionId: institution.id, removedAt: null } });
-        if (others > 0) {
+        // Instituição com plano já iniciado (dados a proteger) não ganha um novo dono só por informar o CNPJ.
+        const started = await tx.subscription.count({ where: { institutionId: institution.id, startedAt: { not: null } } });
+        if (started > 0) {
           throw new SignupError("email-other-institution", "Este CNPJ já está cadastrado com outro responsável. Use o e-mail dele ou fale com a Simumed.");
         }
         user = await tx.clientUser.create({ data: { institutionId: institution.id, name: input.owner.name, email, role: "OWNER" } });
@@ -60,6 +62,10 @@ export async function startSignup(input: SignupInput, ip: string): Promise<Signu
       const replaced = await tx.subscription.findMany({
         where: { institutionId: institution.id, status: "PENDING", mpPreapprovalId: { not: null } },
         select: { id: true, mpPreapprovalId: true },
+      });
+      await tx.invoice.updateMany({
+        where: { status: "OPEN", subscription: { institutionId: institution.id, status: "PENDING" } },
+        data: { status: "CANCELED" },
       });
       await tx.subscription.updateMany({
         where: { institutionId: institution.id, status: "PENDING" },
@@ -159,13 +165,27 @@ export async function payMonthly(subscriptionId: string, cardToken: string): Pro
       return decline("Cartão recusado ou falha ao criar a assinatura no provedor");
     }
 
-    if (created.status === "authorized") {
-      await prisma.subscription.update({ where: { id: subscriptionId }, data: { mpPreapprovalId: created.id } });
-      await activateSubscription(subscriptionId);
-      return { value: { status: "ACTIVE" as const }, retry: false };
-    }
-    if (created.status === "pending") {
-      await prisma.subscription.update({ where: { id: subscriptionId }, data: { mpPreapprovalId: created.id } });
+    if (created.status === "authorized" || created.status === "pending") {
+      // só grava se a assinatura continua aguardando: um novo cadastro pode tê-la substituído durante a chamada
+      const { count } = await prisma.subscription.updateMany({
+        where: { id: subscriptionId, status: "PENDING", mpPreapprovalId: null },
+        data: { mpPreapprovalId: created.id },
+      });
+      if (count !== 1) {
+        try {
+          await getPaymentProvider().cancelSubscription(created.id);
+        } catch (e) {
+          console.error("[plano] falha ao cancelar assinatura órfã no provedor:", e instanceof Error ? e.message : "erro");
+          await prisma.subscriptionEvent.create({ data: { subscriptionId, type: "payment", message: `Assinatura ${created.id} criada no provedor após substituição e não cancelada; revisar manualmente para evitar cobrança` } });
+        }
+        await prisma.subscriptionEvent.create({ data: { subscriptionId, type: "payment", message: `Assinatura ${created.id} criada no provedor depois que esta foi substituída; cancelada no provedor` } });
+        const cur = await prisma.subscription.findUniqueOrThrow({ where: { id: subscriptionId } });
+        return { value: { status: cur.status, message: "Esta assinatura foi substituída por uma nova tentativa. Reinicie a assinatura." }, retry: false };
+      }
+      if (created.status === "authorized") {
+        const r = await activateSubscription(subscriptionId);
+        return { value: { status: r.status }, retry: false };
+      }
       await prisma.subscriptionEvent.create({ data: { subscriptionId, type: "payment", message: "Assinatura criada no provedor; aguardando confirmação" } });
       return { value: { status: "PENDING" as const, message: "Estamos aguardando a confirmação do seu banco. Avisaremos por e-mail assim que o plano for ativado." }, retry: false };
     }
@@ -177,14 +197,18 @@ export async function payMonthly(subscriptionId: string, cardToken: string): Pro
  * Ativa a assinatura aguardando pagamento. Idempotente e seguro sob concorrência:
  * só quem vira PENDING → ACTIVE envia o e-mail de boas-vindas (fora de transação).
  */
-export async function activateSubscription(subscriptionId: string, now = new Date()): Promise<{ activated: boolean }> {
+export async function activateSubscription(subscriptionId: string, now = new Date()): Promise<{ activated: boolean; status: SubscriptionStatus }> {
   const sub = await prisma.subscription.findUnique({ where: { id: subscriptionId } });
-  if (!sub || sub.status !== "PENDING") return { activated: false };
+  if (!sub) return { activated: false, status: "CANCELED" };
+  if (sub.status !== "PENDING") return { activated: false, status: sub.status };
   const { count } = await prisma.subscription.updateMany({
     where: { id: subscriptionId, status: "PENDING" },
     data: { status: "ACTIVE", ...activationDates(now, { billing: sub.billing, graceDays: sub.graceDays, minMonths: sub.minMonths }) },
   });
-  if (count !== 1) return { activated: false };
+  if (count !== 1) {
+    const cur = await prisma.subscription.findUniqueOrThrow({ where: { id: subscriptionId } });
+    return { activated: false, status: cur.status };
+  }
   await prisma.subscriptionEvent.create({ data: { subscriptionId, type: "status", message: "Plano ativado" } });
 
   try {
@@ -198,5 +222,5 @@ export async function activateSubscription(subscriptionId: string, now = new Dat
   } catch (e) {
     console.error("[plano] falha ao enviar boas-vindas:", e instanceof Error ? e.message : "erro");
   }
-  return { activated: true };
+  return { activated: true, status: "ACTIVE" };
 }

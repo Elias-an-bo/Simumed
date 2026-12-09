@@ -160,6 +160,26 @@ describe("assinatura mensal no cartão", () => {
     expect(keys).toContain(`attempt:${subscriptionId}:2`);
   });
 
+  it("marcador de trava abandonada antigo não vira trava: tentativa em andamento + segunda chamada = busy", async () => {
+    const { subscriptionId } = await startSignup(form(), "10.0.0.20");
+    const old = new Date(Date.now() - 3 * 60_000);
+    await prisma.subscriptionEvent.create({ data: { subscriptionId, type: "attempt", message: "Tentativa 1", dedupeKey: `attempt:${subscriptionId}:1`, createdAt: old } });
+    let release!: () => void;
+    const gate = new Promise<void>((res) => (release = res));
+    const real = FakePaymentProvider.prototype.createSubscription;
+    const spy = vi.spyOn(FakePaymentProvider.prototype, "createSubscription").mockImplementationOnce(async function (this: FakePaymentProvider, ...a) {
+      await gate;
+      return real.apply(this, a);
+    });
+    const first = payMonthly(subscriptionId, "ok"); // fecha a trava 1 (marcador) e toma a 2
+    await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    await prisma.subscriptionEvent.updateMany({ where: { subscriptionId, dedupeKey: `attempt:${subscriptionId}:1:abandoned` }, data: { createdAt: old } });
+    await rejectsWith(payMonthly(subscriptionId, "ok"), "busy");
+    release();
+    expect((await first).status).toBe("ACTIVE");
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
   it("cartão recusado: continua PENDING, devolve a mensagem e uma nova tentativa funciona", async () => {
     const { subscriptionId } = await startSignup(form(), "10.0.0.5");
     const bad = await payMonthly(subscriptionId, "recusar");
@@ -257,10 +277,64 @@ describe("cadastro da instituição", () => {
     await rejectsWith(startSignup(form({ owner: a.owner }), "10.0.1.6"), "email-other-institution");
   });
 
-  it("e-mail novo em instituição que já tem responsável não vira dono por conta própria", async () => {
+  it("e-mail novo em instituição com plano já iniciado não vira dono por conta própria", async () => {
     const a = form();
-    await startSignup(a, "10.0.1.7");
+    const { subscriptionId } = await startSignup(a, "10.0.1.7");
+    await payMonthly(subscriptionId, "ok");
+    await prisma.subscription.update({ where: { id: subscriptionId }, data: { status: "CANCELED" } });
     await rejectsWith(startSignup(form({}, { cnpj: a.institution.cnpj }), "10.0.1.8"), "email-other-institution");
+  });
+
+  it("cadastro abandonado por uma pessoa não impede o cadastro de outra com o mesmo CNPJ", async () => {
+    const a = form();
+    await startSignup(a, "10.0.1.20");
+    const b = await startSignup(form({}, { cnpj: a.institution.cnpj }), "10.0.1.21");
+    const inst = await prisma.institution.findUniqueOrThrow({ where: { cnpj: a.institution.cnpj } });
+    expect(await prisma.clientUser.count({ where: { institutionId: inst.id } })).toBe(2);
+    expect((await prisma.subscription.findUniqueOrThrow({ where: { id: b.subscriptionId } })).status).toBe("PENDING");
+  });
+
+  it("dois cadastros simultâneos do mesmo CNPJ existente deixam uma única PENDING", async () => {
+    const a = form();
+    await startSignup(a, "10.0.1.22");
+    await Promise.all([startSignup(a, "10.0.1.23"), startSignup(a, "10.0.1.24")]);
+    const inst = await prisma.institution.findUniqueOrThrow({ where: { cnpj: a.institution.cnpj } });
+    expect(await prisma.subscription.count({ where: { institutionId: inst.id, status: "PENDING" } })).toBe(1);
+  });
+
+  it("cadastro novo durante payMonthly em andamento: a assinatura órfã é cancelada no provedor e nada é ativado", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((res) => (release = res));
+    const real = FakePaymentProvider.prototype.createSubscription;
+    const spy = vi.spyOn(FakePaymentProvider.prototype, "createSubscription").mockImplementationOnce(async function (this: FakePaymentProvider, ...a) {
+      await gate;
+      return real.apply(this, a);
+    });
+    const cancel = vi.spyOn(FakePaymentProvider.prototype, "cancelSubscription");
+    const input = form();
+    const first = await startSignup(input, "10.0.1.25");
+    const paying = payMonthly(first.subscriptionId, "ok");
+    await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    await startSignup(input, "10.0.1.26");
+    release();
+    const r = await paying;
+    expect(r.status).toBe("CANCELED");
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(cancel.mock.calls[0][0]).toMatch(/^fake-sub-/);
+    expect(sendEmail).not.toHaveBeenCalled();
+    const old = await prisma.subscription.findUniqueOrThrow({ where: { id: first.subscriptionId } });
+    expect(old.status).toBe("CANCELED");
+    expect(old.mpPreapprovalId).toBeNull();
+  });
+
+  it("substituir uma anual cancela a fatura aberta; pagamento tardio gera aviso de estorno", async () => {
+    const input = form({ billing: "ANNUAL" });
+    const first = await startSignup(input, "10.0.1.27");
+    await startSignup(input, "10.0.1.28");
+    expect((await prisma.invoice.findUniqueOrThrow({ where: { id: first.invoiceId! } })).status).toBe("CANCELED");
+    await applyInvoicePayment(first.invoiceId!, { id: "pay-late", status: "approved" });
+    const notes = await prisma.subscriptionEvent.findMany({ where: { subscriptionId: first.subscriptionId, type: "note" } });
+    expect(notes.some((n) => n.message.includes("estorne"))).toBe(true);
   });
 
   it("faixa inexistente ou inativa: tier-unavailable", async () => {
