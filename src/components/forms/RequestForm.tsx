@@ -6,7 +6,7 @@ import { CheckCircle2, Loader2, ShoppingCart, Trash2 } from "lucide-react";
 import { submitRequest, type RequestState } from "@/lib/quotes/actions";
 import { useCart } from "@/lib/cart/store";
 
-type QuoteType = "PRODUCTS" | "SOFTWARE" | "MAINTENANCE" | "CONTACT";
+type QuoteType = "PRODUCTS" | "SOFTWARE" | "MAINTENANCE" | "MAINTENANCE_PLAN" | "CONTACT";
 export type RequestItem = { productId: string; name: string; quantity: number };
 
 const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
@@ -230,7 +230,9 @@ export function RequestForm({
               ? "O que está acontecendo, desde quando, se o equipamento está na garantia…"
               : type === "PRODUCTS"
                 ? "Prazo desejado, forma de pagamento, se é processo de compra institucional…"
-                : ""
+                : type === "MAINTENANCE_PLAN"
+                  ? "Quantos equipamentos tem, de que tipos e em qual cidade."
+                  : ""
           }
           aria-invalid={errors.message ? true : undefined}
         />

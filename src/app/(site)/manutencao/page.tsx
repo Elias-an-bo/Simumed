@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Bone, Microscope, MonitorCog, Stethoscope } from "lucide-react";
 import { RequestForm } from "@/components/forms/RequestForm";
 import { ContactAside } from "@/components/site/ContactAside";
@@ -39,6 +40,19 @@ export default function MaintenancePage() {
             </li>
           ))}
         </ul>
+      </section>
+      <section className="container-site pb-12 md:pb-16">
+        <div className="card flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between md:p-8">
+          <div>
+            <h2 className="text-xl font-bold">Manutenção o ano todo, com preço fixo</h2>
+            <p className="mt-1 max-w-2xl text-[15px] text-muted">
+              Com o Plano de Manutenção, seu laboratório recebe revisões preventivas e reparos, abre chamados pela área da escola e tem resposta em até 1 dia útil.
+            </p>
+          </div>
+          <Link href="/plano-de-manutencao" className="btn btn-primary shrink-0">
+            Conhecer o plano
+          </Link>
+        </div>
       </section>
       <section className="bg-surface py-12 md:py-16">
         <div className="container-site">

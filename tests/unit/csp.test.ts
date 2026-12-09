@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCsp } from "@/lib/security/csp";
+import { buildCsp, nonPaymentSource, PAYMENT_PATH_PREFIXES } from "@/lib/security/csp";
 
 const directive = (csp: string, name: string) => csp.split(";").map((d) => d.trim()).find((d) => d.startsWith(name + " ")) ?? "";
 
@@ -49,5 +49,24 @@ describe("CSP das páginas de pagamento", () => {
     expect(directive(csp, "frame-ancestors")).toBe("frame-ancestors 'self'");
     expect(directive(csp, "script-src")).not.toContain("'unsafe-eval'");
     expect(csp).not.toMatch(/(^|\s)http:/);
+  });
+});
+
+describe("Páginas com CSP de pagamento", () => {
+  it("inclui checkout, pedido, assinatura, conclusão da assinatura e pagamentos da área da escola", () => {
+    expect([...PAYMENT_PATH_PREFIXES].sort()).toEqual(
+      ["/area-da-escola/pagamentos", "/checkout", "/pedido", "/plano-de-manutencao/assinar", "/plano-de-manutencao/pronto"].sort(),
+    );
+  });
+  it("a regra da CSP comum exclui exatamente essas páginas (e o que há sob elas)", () => {
+    // o Next envolve a origem em ^...$; o grupo com lookahead negativo é uma regex comum
+    const re = new RegExp(`^${nonPaymentSource()}$`);
+    for (const p of PAYMENT_PATH_PREFIXES) {
+      expect(re.test(p), p).toBe(false);
+      expect(re.test(`${p}/abc`), `${p}/abc`).toBe(false);
+    }
+    for (const p of ["/", "/plano-de-manutencao", "/plano-de-manutencao/termos", "/area-da-escola", "/area-da-escola/chamados", "/produtos/x", "/termos", "/pedidos-especiais"]) {
+      expect(re.test(p), p).toBe(true);
+    }
   });
 });

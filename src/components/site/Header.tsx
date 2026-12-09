@@ -32,12 +32,18 @@ export async function Header() {
             <Link href="/orcamento" className="hover:text-white">
               Orçamento para instituições
             </Link>
+            <Link href="/plano-de-manutencao" className="hover:text-white">
+              Plano de manutenção
+            </Link>
+            <Link href="/area-da-escola" className="font-semibold text-white hover:underline">
+              Área da escola
+            </Link>
           </div>
         </div>
       </div>
 
       <div className="container-site flex h-16 items-center gap-3 md:h-[72px] md:gap-6">
-        <MobileNav categories={tree} extra={extra} />
+        <MobileNav categories={tree} extra={[...extra, { href: "/plano-de-manutencao", label: "Plano de manutenção" }]} />
         <Link href="/" className="shrink-0" aria-label="Simumed — página inicial">
           <Logo />
         </Link>

@@ -55,7 +55,7 @@ export function MobileNav({ categories, extra }: { categories: CategoryNode[]; e
                   )}
                 </li>
               ))}
-              {[...extra, { href: "/orcamento", label: "Orçamento para instituições" }, { href: "/contato", label: "Contato" }].map((e) => (
+              {[...extra, { href: "/orcamento", label: "Orçamento para instituições" }, { href: "/contato", label: "Contato" }, { href: "/area-da-escola", label: "Área da escola" }].map((e) => (
                 <li key={e.href} className="border-b border-line/70 py-1">
                   <Link href={e.href} className="block rounded-lg px-3 py-2.5 font-semibold text-ink">
                     {e.label}

@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { buildCsp } from "./src/lib/security/csp";
+import { buildCsp, nonPaymentSource, paymentSources } from "./src/lib/security/csp";
 
 const dev = process.env.NODE_ENV === "development";
 const csp = buildCsp({ dev });
@@ -26,9 +26,8 @@ const nextConfig: NextConfig = {
         ],
       },
       // uma CSP por página (duas no mesmo response se somariam e travariam o pagamento)
-      { source: "/((?!checkout|pedido/).*)", headers: [{ key: "Content-Security-Policy", value: csp }] },
-      { source: "/checkout", headers: [{ key: "Content-Security-Policy", value: paymentCsp }] },
-      { source: "/pedido/:path*", headers: [{ key: "Content-Security-Policy", value: paymentCsp }] },
+      { source: nonPaymentSource(), headers: [{ key: "Content-Security-Policy", value: csp }] },
+      ...paymentSources().map((source) => ({ source, headers: [{ key: "Content-Security-Policy", value: paymentCsp }] })),
       { source: "/fotos/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];
   },

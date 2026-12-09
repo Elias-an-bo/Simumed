@@ -38,6 +38,11 @@ describe("parseQuoteInput", () => {
     expect(bad.success).toBe(false);
     if (!bad.success) expect(bad.errors.document).toBe("CPF ou CNPJ inválido.");
   });
+  it("aceita pedido de proposta do plano de manutenção, sem exigir equipamento", () => {
+    const r = parseQuoteInput({ ...valid, type: "MAINTENANCE_PLAN", items: "" });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.type).toBe("MAINTENANCE_PLAN");
+  });
   it("rejeita telefone curto", () => {
     expect(parseQuoteInput({ ...valid, phone: "1234" }).success).toBe(false);
   });

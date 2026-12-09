@@ -28,7 +28,7 @@ const itemsSchema = z
 
 export const quoteInputSchema = z
   .object({
-    type: z.enum(["PRODUCTS", "SOFTWARE", "MAINTENANCE", "CONTACT"]),
+    type: z.enum(["PRODUCTS", "SOFTWARE", "MAINTENANCE", "MAINTENANCE_PLAN", "CONTACT"]),
     name: z.string().trim().min(2, "Informe seu nome.").max(120, "Nome muito longo."),
     email: z.string().trim().toLowerCase().pipe(z.email("Informe um e-mail válido.")),
     phone: z

@@ -40,6 +40,8 @@ export async function Footer() {
       links: [
         { href: "/orcamento", label: "Solicitar orçamento" },
         { href: "/manutencao", label: "Manutenção técnica" },
+        { href: "/plano-de-manutencao", label: "Plano de manutenção" },
+        { href: "/area-da-escola", label: "Área da escola" },
         { href: "/softwares", label: "Softwares de simulação" },
         { href: "/contato", label: "Contato" },
         { href: "/faq", label: "Perguntas frequentes" },
@@ -53,6 +55,7 @@ export async function Footer() {
         { href: "/garantia", label: "Garantia" },
         { href: "/privacidade", label: "Privacidade" },
         { href: "/termos", label: "Termos de uso" },
+        { href: "/plano-de-manutencao/termos", label: "Termos do plano de manutenção" },
       ],
     },
   ];

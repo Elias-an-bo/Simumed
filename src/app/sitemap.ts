@@ -10,7 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getAllProductSlugs(),
     prisma.category.findMany({ select: { slug: true, updatedAt: true } }),
   ]);
-  const pages = ["", "/produtos", "/orcamento", "/manutencao", "/softwares", "/sobre", "/contato", "/faq", "/entrega", "/trocas-e-devolucoes", "/garantia", "/privacidade", "/termos"];
+  const pages = ["", "/produtos", "/orcamento", "/manutencao", "/plano-de-manutencao", "/softwares", "/sobre", "/contato", "/faq", "/entrega", "/trocas-e-devolucoes", "/garantia", "/privacidade", "/termos", "/plano-de-manutencao/termos"];
   return [
     ...pages.map((p) => ({ url: `${base}${p}`, changeFrequency: "weekly" as const, priority: p === "" ? 1 : 0.6 })),
     ...categories.map((c) => ({ url: `${base}/categoria/${c.slug}`, lastModified: c.updatedAt, priority: 0.8 })),

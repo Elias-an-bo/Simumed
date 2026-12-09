@@ -35,3 +35,27 @@ export function buildCsp({ dev, payment = false }: { dev: boolean; payment?: boo
   if (!dev) parts.push("upgrade-insecure-requests");
   return parts.join("; ");
 }
+
+/**
+ * Páginas (e tudo o que há sob elas) que levam a CSP de pagamento. Todas as outras levam a CSP comum.
+ * O `next.config.ts` monta as regras de cabeçalho a partir desta lista: cada caminho recebe uma única CSP
+ * (duas no mesmo response se somariam e travariam o pagamento).
+ */
+export const PAYMENT_PATH_PREFIXES = [
+  "/checkout",
+  "/pedido",
+  "/plano-de-manutencao/assinar",
+  "/plano-de-manutencao/pronto",
+  "/area-da-escola/pagamentos",
+] as const;
+
+/** Origens (sintaxe do `headers()` do Next) das páginas de pagamento: o próprio caminho e o que vem depois. */
+export function paymentSources(): string[] {
+  return PAYMENT_PATH_PREFIXES.flatMap((p) => [p, `${p}/:path*`]);
+}
+
+/** Origem (sintaxe do `headers()` do Next) de todas as páginas que NÃO são de pagamento. */
+export function nonPaymentSource(): string {
+  const alt = PAYMENT_PATH_PREFIXES.map((p) => p.slice(1)).join("|");
+  return `/((?!(?:${alt})(?:/|$)).*)`;
+}
