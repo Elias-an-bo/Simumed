@@ -1,5 +1,7 @@
-import { sendEmail } from "@/lib/email/send";
-import { button, escapeHtml, layout, p } from "@/lib/email/templates";
+import { sendEmail, storeNotifyAddress } from "@/lib/email/send";
+import { button, escapeHtml, layout, p, siteUrl } from "@/lib/email/templates";
+import { fmtDayMonth } from "@/lib/escola/format";
+import { getSettings } from "@/lib/settings";
 
 export async function sendLoginLink(to: string, name: string, url: string) {
   const html = layout(
@@ -37,4 +39,56 @@ export async function sendPaymentFailed(to: string, name: string, tierName: stri
   );
   const text = `Olá, ${name}.\n\nNão conseguimos cobrar a mensalidade do Plano de Manutenção ${tierName} no cartão cadastrado. O banco recusou a cobrança.\n\nPara manter o plano em dia, atualize o cartão na área da escola: ${url}\n\nO Mercado Pago tenta cobrar de novo nos próximos dias. Se você já resolveu isso com o seu banco, pode ignorar este e-mail.`;
   return sendEmail({ to, subject: "Cobrança do Plano de Manutenção recusada — Simumed", html, text });
+}
+
+const ticketUrl = (number: number) => `${siteUrl()}/area-da-escola/chamados/${number}`;
+
+/** E-mail para a escola quando um chamado é aberto. `graceEndsAt` só vem quando o reparo cai na carência. */
+export async function sendTicketOpened(to: string, name: string, t: { number: number; title: string; graceEndsAt?: Date | null }) {
+  const grace = t.graceEndsAt
+    ? p(`Em carência até ${fmtDayMonth(t.graceEndsAt)}: o reparo será orçado à parte, com o desconto do plano.`)
+    : "";
+  const html = layout(
+    `Recebemos o chamado nº ${t.number}`,
+    p(`Olá, ${escapeHtml(name)}.`) +
+      p(`Recebemos o chamado <strong>${escapeHtml(t.title)}</strong>. Respondemos em até 1 dia útil.`) +
+      grace +
+      button(ticketUrl(t.number), "Acompanhar o chamado"),
+  );
+  const text = `Olá, ${name}.\n\nRecebemos o chamado nº ${t.number} (${t.title}). Respondemos em até 1 dia útil.${t.graceEndsAt ? `\n\nEm carência até ${fmtDayMonth(t.graceEndsAt)}: o reparo será orçado à parte, com o desconto do plano.` : ""}\n\nAcompanhe: ${ticketUrl(t.number)}`;
+  return sendEmail({ to, subject: `Chamado nº ${t.number} recebido — Simumed`, html, text });
+}
+
+/** E-mail para a escola quando a Simumed responde ou muda a situação do chamado (usado pelo painel). */
+export async function sendTicketUpdated(to: string, name: string, t: { number: number; title: string; statusLabel?: string; message?: string }) {
+  const html = layout(
+    `Novidade no chamado nº ${t.number}`,
+    p(`Olá, ${escapeHtml(name)}.`) +
+      p(`Há uma atualização no chamado <strong>${escapeHtml(t.title)}</strong>${t.statusLabel ? `. Situação: <strong>${escapeHtml(t.statusLabel)}</strong>` : ""}.`) +
+      (t.message ? p(escapeHtml(t.message).replace(/\n/g, "<br>")) : "") +
+      button(ticketUrl(t.number), "Ver o chamado"),
+  );
+  const text = `Olá, ${name}.\n\nHá uma atualização no chamado nº ${t.number} (${t.title}).${t.statusLabel ? ` Situação: ${t.statusLabel}.` : ""}${t.message ? `\n\n${t.message}` : ""}\n\nVer o chamado: ${ticketUrl(t.number)}`;
+  return sendEmail({ to, subject: `Chamado nº ${t.number}: atualização — Simumed`, html, text });
+}
+
+/** Aviso para a Simumed: chamado novo ou resposta da escola. Nunca lança erro. */
+export async function sendTicketMessageToStore(t: { number: number; title: string; institutionName: string; authorName: string; body: string; photos: number; isNew: boolean }) {
+  try {
+    const notify = storeNotifyAddress((await getSettings()).email);
+    if (!notify) return false;
+    const what = t.isNew ? "Novo chamado" : "Resposta da escola";
+    const html = layout(
+      `${what} nº ${t.number}`,
+      p(`<strong>${escapeHtml(t.institutionName)}</strong> · ${escapeHtml(t.authorName)}`) +
+        p(`Chamado: ${escapeHtml(t.title)}`) +
+        (t.body ? p(escapeHtml(t.body.slice(0, 1000)).replace(/\n/g, "<br>")) : "") +
+        (t.photos ? p(`${t.photos} foto(s) anexada(s).`) : "") +
+        button(`${siteUrl()}/admin/chamados/${t.number}`, "Abrir no painel"),
+    );
+    return await sendEmail({ to: notify, subject: `[Chamado] ${what} nº ${t.number} — ${t.institutionName}`, html });
+  } catch (e) {
+    console.error("[chamados] aviso à loja falhou:", e instanceof Error ? e.message : "falha");
+    return false;
+  }
 }

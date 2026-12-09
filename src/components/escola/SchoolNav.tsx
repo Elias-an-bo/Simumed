@@ -4,6 +4,7 @@ import { logoutSchoolAction } from "@/lib/escola/actions";
 const LINKS = [
   { href: "/area-da-escola", label: "Início" },
   { href: "/area-da-escola/equipamentos", label: "Equipamentos" },
+  { href: "/area-da-escola/chamados", label: "Chamados" },
   { href: "/area-da-escola/equipe", label: "Equipe" },
 ];
 

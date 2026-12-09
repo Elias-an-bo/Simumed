@@ -10,12 +10,14 @@ export function ActionForm({
   submitLabel,
   resetOnSuccess,
   disabled,
+  doneLabel = "Salvo.",
   children,
 }: {
   action: (fd: FormData) => Promise<ActionResult>;
   submitLabel: string;
   resetOnSuccess?: boolean;
   disabled?: boolean;
+  doneLabel?: string;
   children: React.ReactNode;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -28,17 +30,22 @@ export function ActionForm({
         const form = e.currentTarget;
         const fd = new FormData(form);
         start(async () => {
-          const r = await action(fd);
-          setError(r.ok ? null : r.error);
-          setDone(r.ok);
-          if (r.ok && resetOnSuccess) form.reset();
+          try {
+            const r = await action(fd);
+            setError(r.ok ? null : r.error);
+            setDone(r.ok);
+            if (r.ok && resetOnSuccess) form.reset();
+          } catch {
+            setDone(false);
+            setError("Não foi possível enviar. Se há fotos, confira se não são grandes demais e tente de novo.");
+          }
         });
       }}
       className="grid gap-4"
     >
       {children}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      {done && !error && <p role="status" className="text-sm text-success">Salvo.</p>}
+      {done && !error && <p role="status" className="text-sm text-success">{doneLabel}</p>}
       <div>
         <button type="submit" className="btn btn-primary h-11 px-5" disabled={pending || disabled}>
           {pending && <Loader2 className="size-4 animate-spin" aria-hidden />} {submitLabel}
