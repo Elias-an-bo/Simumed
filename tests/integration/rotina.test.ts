@@ -178,6 +178,55 @@ describe("renovação anual", () => {
     expect(fresh.currentPeriodEnd!.getTime()).toBe(addMonths(end, 12).getTime());
   });
 
+  it("renovação paga depois da leitura da rotina: não expira com o retrato antigo", async () => {
+    const t0 = new Date();
+    const end = new Date(t0.getTime() + 30 * DAY);
+    const { sub } = await makeSub({ end });
+    await runDailyRoutine(t0);
+    const [inv] = await invoicesOf(sub.id);
+
+    // a rotina lê as assinaturas (retrato antigo); o pagamento chega antes de ela agir
+    const original = prisma.subscription.findMany.bind(prisma.subscription) as (a: unknown) => Promise<unknown>;
+    vi.spyOn(prisma.subscription, "findMany").mockImplementation(((args: { where?: { billing?: unknown } }) =>
+      original(args).then(async (rows) => {
+        if (args?.where?.billing) await applyInvoicePayment(inv.id, { id: `race-${tag}`, status: "approved" });
+        return rows;
+      })) as never);
+    await runDailyRoutine(new Date(end.getTime() + 16 * DAY));
+    vi.restoreAllMocks();
+
+    const fresh = await prisma.subscription.findUniqueOrThrow({ where: { id: sub.id } });
+    expect(fresh.status).toBe("ACTIVE");
+    expect(fresh.currentPeriodEnd!.getTime()).toBe(addMonths(end, 12).getTime());
+  });
+
+  it("pagamento que leu ACTIVE antes de a rotina expirar: o pagamento prevalece", async () => {
+    const t0 = new Date();
+    const end = new Date(t0.getTime() + 30 * DAY);
+    const { sub } = await makeSub({ end });
+    await runDailyRoutine(t0);
+    const [inv] = await invoicesOf(sub.id);
+    // simula a rotina expirando a assinatura no meio do pagamento: o status lido pelo pagamento (ACTIVE) fica velho
+    const original = prisma.$transaction.bind(prisma) as (fn: (tx: Record<string, unknown>) => Promise<unknown>, ...r: unknown[]) => Promise<unknown>;
+    let done = false;
+    vi.spyOn(prisma, "$transaction").mockImplementation(((fn: (tx: Record<string, unknown>) => Promise<unknown>, ...r: unknown[]) =>
+      original(async (tx) => {
+        // o pagamento já leu a fatura e a assinatura (ACTIVE) quando a rotina expira a assinatura por fora da transação
+        const ev = tx.subscriptionEvent as { create: (a: unknown) => Promise<unknown> };
+        const wrapped = { ...ev, create: async (a: unknown) => {
+          if (!done) {
+            done = true;
+            await prisma.subscription.updateMany({ where: { id: sub.id }, data: { status: "EXPIRED" } });
+          }
+          return ev.create(a);
+        } };
+        return fn(new Proxy(tx, { get: (t, k) => (k === "subscriptionEvent" ? wrapped : t[k as string]) }));
+      }, ...r)) as never);
+    await applyInvoicePayment(inv.id, { id: `race2-${tag}`, status: "approved" });
+    vi.restoreAllMocks();
+    expect(await statusOf(sub.id)).toBe("ACTIVE");
+  });
+
   it("faturado vencido não expira sozinho", async () => {
     const now = new Date();
     const { sub } = await makeSub({ billing: "INVOICED", end: new Date(now.getTime() - 100 * DAY) });

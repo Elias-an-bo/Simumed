@@ -141,9 +141,10 @@ export async function applyInvoicePayment(
           data: {
             currentPeriodEnd: end,
             currentPeriodStart: start,
-            ...(sub.status === "EXPIRED" || sub.status === "PAST_DUE" ? { status: "ACTIVE" } : {}),
           },
         });
+        // Reativação decidida no banco, depois da trava da linha: uma expiração concorrente (rotina diária) não prevalece.
+        await tx.subscription.updateMany({ where: { id: sub.id, status: { in: ["EXPIRED", "PAST_DUE"] } }, data: { status: "ACTIVE" } });
       }
       return true;
     })

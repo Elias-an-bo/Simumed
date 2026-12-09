@@ -99,7 +99,8 @@ async function renewals(now: Date): Promise<Pick<RoutineCounts, "renewalInvoices
         }
       } else if (step === "expire") {
         const { count } = await prisma.subscription.updateMany({
-          where: { id: base.id, status: { in: ["ACTIVE", "PAST_DUE"] } },
+          // currentPeriodEnd: se a renovação foi paga depois da leitura, o período já andou e a assinatura não expira
+          where: { id: base.id, status: { in: ["ACTIVE", "PAST_DUE"] }, currentPeriodEnd: end },
           data: { status: "EXPIRED" },
         });
         if (count === 1) {
