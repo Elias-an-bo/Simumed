@@ -143,6 +143,8 @@ describe("nextSubscriptionStatus", () => {
     expect(nextSubscriptionStatus("ACTIVE", charge(false))).toBe("PAST_DUE");
     expect(nextSubscriptionStatus("PAST_DUE", charge(true))).toBe("ACTIVE");
     expect(nextSubscriptionStatus("ACTIVE", pre("cancelled"))).toBe("CANCELED");
+    expect(nextSubscriptionStatus("ACTIVE", pre("canceled"))).toBe("CANCELED");
+    expect(nextSubscriptionStatus("PENDING", pre("canceled"))).toBe("CANCELED");
     expect(nextSubscriptionStatus("ACTIVE", pre("paused"))).toBe("PAST_DUE");
     expect(nextSubscriptionStatus("EXPIRED", charge(true))).toBe("EXPIRED");
     expect(nextSubscriptionStatus("PENDING", charge(true))).toBe("ACTIVE");

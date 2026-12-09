@@ -23,3 +23,9 @@ describe("verifyMercadoPagoSignature", () => {
     expect(verifyMercadoPagoSignature({ xSignature: "lixo", xRequestId: "req-1", dataId: "123456", secret })).toBe(false);
   });
 });
+
+describe("verifyMercadoPagoSignature com tipos de assinatura", () => {
+  it("valida notificação subscription_preapproval (o tipo não entra no manifesto)", () => {
+    expect(verifyMercadoPagoSignature({ xSignature: sign("2c9380848abc", "req-9", "1700000001"), xRequestId: "req-9", dataId: "2C9380848ABC", secret })).toBe(true);
+  });
+});

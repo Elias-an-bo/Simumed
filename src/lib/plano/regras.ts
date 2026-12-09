@@ -130,7 +130,8 @@ export function nextSubscriptionStatus(
   if (current === "CANCELED" || current === "EXPIRED") return current;
   if (ev.kind === "preapproval") {
     if (ev.status === "authorized") return current === "PENDING" || current === "PAST_DUE" ? "ACTIVE" : current;
-    if (ev.status === "cancelled") return "CANCELED";
+    // o SDK do Mercado Pago escreve "cancelled"; parte da documentação escreve "canceled"
+    if (ev.status === "cancelled" || ev.status === "canceled") return "CANCELED";
     if (ev.status === "paused") return "PAST_DUE";
     return current;
   }

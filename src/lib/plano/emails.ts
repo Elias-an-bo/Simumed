@@ -25,3 +25,16 @@ export async function sendWelcome(to: string, name: string, tierName: string, ur
   const text = `Olá, ${name}.\n\nO Plano de Manutenção ${tierName} da sua instituição está ativo.\n\nEntre na área da escola pelo link abaixo (vale por 15 minutos e pode ser usado uma única vez):\n\n${url}\n\nDepois disso, peça um novo link em /area-da-escola/entrar.`;
   return sendEmail({ to, subject: "Seu Plano de Manutenção está ativo — Simumed", html, text });
 }
+
+export async function sendPaymentFailed(to: string, name: string, tierName: string, url: string) {
+  const html = layout(
+    "A cobrança mensal foi recusada",
+    p(`Olá, ${escapeHtml(name)}.`) +
+      p(`Não conseguimos cobrar a mensalidade do Plano de Manutenção ${escapeHtml(tierName)} no cartão cadastrado. O banco recusou a cobrança.`) +
+      p("Para manter o plano em dia, atualize o cartão na área da escola. O Mercado Pago tenta cobrar de novo nos próximos dias.") +
+      button(url, "Atualizar o cartão") +
+      p("Se você já resolveu isso com o seu banco, pode ignorar este e-mail."),
+  );
+  const text = `Olá, ${name}.\n\nNão conseguimos cobrar a mensalidade do Plano de Manutenção ${tierName} no cartão cadastrado. O banco recusou a cobrança.\n\nPara manter o plano em dia, atualize o cartão na área da escola: ${url}\n\nO Mercado Pago tenta cobrar de novo nos próximos dias. Se você já resolveu isso com o seu banco, pode ignorar este e-mail.`;
+  return sendEmail({ to, subject: "Cobrança do Plano de Manutenção recusada — Simumed", html, text });
+}

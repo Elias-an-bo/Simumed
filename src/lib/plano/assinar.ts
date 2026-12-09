@@ -15,6 +15,7 @@ export { SignupError } from "./erros";
 
 const DECLINED = "Cartão recusado. Confira os dados ou use outro cartão.";
 const DAY_MS = 86_400_000;
+const AWAITING = "Estamos aguardando a confirmação do seu banco. Avisaremos por e-mail assim que o plano for ativado.";
 
 export interface SignupResult {
   subscriptionId: string;
@@ -172,6 +173,15 @@ export async function payMonthly(subscriptionId: string, cardToken: string): Pro
         data: { mpPreapprovalId: created.id },
       });
       if (count !== 1) {
+        // O webhook pode ter ligado esta mesma preapproval antes: então ela não é órfã.
+        const cur = await prisma.subscription.findUniqueOrThrow({ where: { id: subscriptionId } });
+        if (cur.mpPreapprovalId === created.id) {
+          if (created.status === "authorized") {
+            const r = await activateSubscription(subscriptionId);
+            return { value: { status: r.status }, retry: false };
+          }
+          return { value: { status: cur.status, ...(cur.status === "PENDING" ? { message: AWAITING } : {}) }, retry: false };
+        }
         try {
           await getPaymentProvider().cancelSubscription(created.id);
         } catch (e) {
@@ -179,7 +189,6 @@ export async function payMonthly(subscriptionId: string, cardToken: string): Pro
           await prisma.subscriptionEvent.create({ data: { subscriptionId, type: "payment", message: `Assinatura ${created.id} criada no provedor após substituição e não cancelada; revisar manualmente para evitar cobrança` } });
         }
         await prisma.subscriptionEvent.create({ data: { subscriptionId, type: "payment", message: `Assinatura ${created.id} criada no provedor depois que esta foi substituída; cancelada no provedor` } });
-        const cur = await prisma.subscription.findUniqueOrThrow({ where: { id: subscriptionId } });
         return { value: { status: cur.status, message: "Esta assinatura foi substituída por uma nova tentativa. Reinicie a assinatura." }, retry: false };
       }
       if (created.status === "authorized") {
@@ -187,7 +196,7 @@ export async function payMonthly(subscriptionId: string, cardToken: string): Pro
         return { value: { status: r.status }, retry: false };
       }
       await prisma.subscriptionEvent.create({ data: { subscriptionId, type: "payment", message: "Assinatura criada no provedor; aguardando confirmação" } });
-      return { value: { status: "PENDING" as const, message: "Estamos aguardando a confirmação do seu banco. Avisaremos por e-mail assim que o plano for ativado." }, retry: false };
+      return { value: { status: "PENDING" as const, message: AWAITING }, retry: false };
     }
     return decline(`Cartão recusado (${created.status})`);
   });
