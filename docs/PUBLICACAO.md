@@ -29,7 +29,8 @@ deve ser enviada por chat ou e-mail: elas vão direto nos painéis de cada servi
 2. Em **Credenciais de produção**, copie a **Public Key** e o **Access Token**.
 3. Em **Webhooks** (Notificações), configure:
    - URL: `https://simumed.com.br/api/webhooks/mercadopago`
-   - Evento: **Pagamentos**
+   - Eventos: marque **Pagamentos** (`payment`) e, para o Plano de Manutenção, **Planos e assinaturas**
+     (`subscription_preapproval`) e **Pagamentos recorrentes de assinatura** (`subscription_authorized_payment`)
    - Salve e copie a **assinatura secreta**.
 4. Confira em **Seu negócio → Custos** as taxas e o parcelamento sem juros que você quer oferecer.
 5. **Cadastre uma chave Pix na conta do Mercado Pago** (Seu perfil → Chaves Pix). Sem ela o Pix não é gerado.
@@ -117,11 +118,23 @@ expira planos anuais não renovados (15 dias depois do fim), cancela cadastros p
 envia a você um resumo por e-mail quando houver algo a fazer.
 
 Para funcionar, crie em **Site configuration → Environment variables** a variável `ROTINA_SECRET` com um valor longo
-e aleatório (a mesma lista da tabela acima). Sem ela a rota responde 404 e a função agendada não faz nada.
+e aleatório (a mesma lista da tabela do passo 5; gere e cole direto na Netlify, sem passar por chat ou e-mail).
+Sem ela a rota responde 404 e a função agendada não faz nada.
 Confira em **Logs → Functions** da Netlify se a execução das 07h respondeu 200.
 
-## Rotina
+### Teste real do Plano de Manutenção, com o seu cartão
 
+Antes de divulgar o plano, faça uma assinatura de verdade, de ponta a ponta:
+
+1. Em `https://simumed.com.br/plano-de-manutencao`, assine o **Essencial mensal** com o seu próprio cartão.
+2. Confira o e-mail de boas-vindas (com o link de acesso à área da escola) e, no painel, em **Assinaturas**,
+   a assinatura **Ativa** com a primeira cobrança paga.
+3. Entre na área da escola pelo link do e-mail e cadastre um equipamento.
+4. Cancele no painel (**Assinaturas → a assinatura → Cancelar assinatura**). O cancelamento também cancela a
+   assinatura no Mercado Pago: confira lá que ela saiu da lista de assinaturas ativas.
+5. Se houve cobrança, devolva-a pelo painel do Mercado Pago.
+
+## Rotina da loja
 
 - **Venda paga** → você recebe e-mail → no painel, abra o pedido, gere a etiqueta no Melhor Envio com o endereço
   mostrado, e marque como **Enviado** com o código de rastreio (o cliente recebe por e-mail).

@@ -1,17 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect, getDb, loginLinkFor, test } from "./helpers/link-escola";
 import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 
-// O servidor de teste usa o banco local; o teste cria uma escola própria e entra por um link de acesso gravado direto no banco.
-try {
-  process.loadEnvFile();
-} catch {
-  /* sem arquivo de ambiente: usa as variáveis do processo */
-}
-
 test("escola abre chamado com foto e cai na conversa sem erro", async ({ page }) => {
-  const { prisma } = await import("../../src/lib/db");
-  const { createLoginToken, loginLinkUrl } = await import("../../src/lib/escola/login-token");
+  const prisma = await getDb();
   const { deleteTicketPhoto } = await import("../../src/lib/storage");
   const tag = randomBytes(4).toString("hex");
   const tier = await prisma.planTier.findFirstOrThrow({ orderBy: { position: "asc" } });
@@ -28,7 +20,7 @@ test("escola abre chamado com foto e cai na conversa sem erro", async ({ page })
       },
     });
     const user = await prisma.clientUser.create({ data: { institutionId: inst.id, name: "Ana E2E Souza", email: `e2e-${tag}@exemplo.com`, role: "OWNER" } });
-    const url = new URL(loginLinkUrl(await createLoginToken(user.id)));
+    const link = await loginLinkFor(user.id);
 
     // o erro falso aparece só por um instante antes da navegação: registra se algum dia surgiu na página
     await page.addInitScript(() => {
@@ -36,7 +28,7 @@ test("escola abre chamado com foto e cai na conversa sem erro", async ({ page })
         if (document.body?.innerText.includes("Não foi possível enviar")) (window as unknown as { __sawErr: boolean }).__sawErr = true;
       }).observe(document, { childList: true, subtree: true, characterData: true });
     });
-    await page.goto(url.pathname + url.search);
+    await page.goto(link);
     await page.getByRole("button", { name: "Entrar na área da escola" }).click();
     await expect(page).toHaveURL(/\/area-da-escola\/?$/);
 

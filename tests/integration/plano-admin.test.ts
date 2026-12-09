@@ -367,6 +367,14 @@ describe("atendimentos", () => {
     expect((await getOverview(x.inst.id, new Date())).yearSavingsCents).toBe(15000 + 1000);
   });
 
+  it("atendimento do mesmo dia da ativação entra na economia (data por dia, não pela hora do contrato)", async () => {
+    const x = await make({ startedDaysAgo: 0 });
+    const today = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+    const r = await addServiceRecordAction(x.equipment.id, null, fd({ type: "CORRECTIVE", performedAt: today, technician: "Téc", description: "Troca", laborReferenceCents: "20000", parts: "[]" }));
+    expect(r).toEqual({ ok: true });
+    expect((await getOverview(x.inst.id, new Date())).yearSavingsCents).toBe(20000);
+  });
+
   it("chamado de outra instituição não se liga ao equipamento", async () => {
     const x = await make();
     const y = await make();

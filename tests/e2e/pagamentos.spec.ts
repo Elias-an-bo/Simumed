@@ -1,15 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect, getDb, loginLinkFor, test } from "./helpers/link-escola";
 import { randomBytes } from "node:crypto";
 
-try {
-  process.loadEnvFile();
-} catch {
-  /* sem arquivo de ambiente: usa as variáveis do processo */
-}
-
 test("escola vê a página de pagamentos, troca o cartão e cancela depois da permanência", async ({ page }) => {
-  const { prisma } = await import("../../src/lib/db");
-  const { createLoginToken, loginLinkUrl } = await import("../../src/lib/escola/login-token");
+  const prisma = await getDb();
   const tag = randomBytes(4).toString("hex");
   const tier = await prisma.planTier.findFirstOrThrow({ orderBy: { position: "asc" } });
   const cnpj = String(Date.now()).padStart(14, "8").slice(-14);
@@ -25,8 +18,8 @@ test("escola vê a página de pagamentos, troca o cartão e cancela depois da pe
       },
     });
     const user = await prisma.clientUser.create({ data: { institutionId: inst.id, name: "Ana E2E Souza", email: `e2e-${tag}@exemplo.com`, role: "OWNER" } });
-    const url = new URL(loginLinkUrl(await createLoginToken(user.id)));
-    await page.goto(url.pathname + url.search);
+    const link = await loginLinkFor(user.id);
+    await page.goto(link);
     await page.getByRole("button", { name: "Entrar na área da escola" }).click();
     await expect(page).toHaveURL(/\/area-da-escola\/?$/);
 

@@ -16,6 +16,11 @@ export function contractYearStart(startedAt: Date, now: Date): Date {
   return start;
 }
 
+/** Meia-noite (Brasília) do dia de `d`. Atendimentos são datados por dia (meio-dia em Brasília), não pela hora do contrato. */
+function startOfDayBR(d: Date): Date {
+  return new Date(`${d.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" })}T00:00:00-03:00`);
+}
+
 type Part = { fullCents: number; discountedCents: number };
 const asParts = (json: unknown): Part[] =>
   Array.isArray(json)
@@ -35,7 +40,7 @@ export async function getOverview(institutionId: string, now: Date) {
     const yearStart = contractYearStart(subscription.startedAt, now);
     const yearEnd = addMonths(yearStart, 12);
     const records = await prisma.serviceRecord.findMany({
-      where: { equipment: { institutionId }, performedAt: { gte: yearStart, lt: yearEnd } },
+      where: { equipment: { institutionId }, performedAt: { gte: startOfDayBR(yearStart), lt: startOfDayBR(yearEnd) } },
       select: { type: true, laborReferenceCents: true, parts: true },
     });
     savings = yearSavingsCents(records.map((r) => ({ laborReferenceCents: r.laborReferenceCents, parts: asParts(r.parts) })));
