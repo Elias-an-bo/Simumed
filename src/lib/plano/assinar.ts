@@ -1,0 +1,184 @@
+import { randomBytes } from "node:crypto";
+import { Prisma, type SubscriptionStatus } from "@/generated/prisma/client";
+import { prisma } from "@/lib/db";
+import { siteUrl } from "@/lib/email/templates";
+import { createLoginToken, loginLinkUrl } from "@/lib/escola/login-token";
+import { getPaymentProvider } from "@/lib/payments";
+import { getSettings } from "@/lib/settings";
+import { sendWelcome } from "./emails";
+import { SignupError } from "./erros";
+import { activationDates, addMonths } from "./regras";
+import type { SignupInput } from "./schema";
+import { withAttempt } from "./tentativas";
+
+export { SignupError } from "./erros";
+
+const DECLINED = "Cartão recusado. Confira os dados ou use outro cartão.";
+const DAY_MS = 86_400_000;
+
+export interface SignupResult {
+  subscriptionId: string;
+  accessToken: string;
+  invoiceId: string | null;
+}
+
+const isUniqueViolation = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
+
+export async function startSignup(input: SignupInput, ip: string): Promise<SignupResult> {
+  const settings = await getSettings();
+  const tier = await prisma.planTier.findUnique({ where: { slug: input.tierSlug } });
+  if (!tier || !tier.active) throw new SignupError("tier-unavailable", "Esta faixa do plano não está disponível.");
+
+  const run = () =>
+    prisma.$transaction(async (tx) => {
+      const now = new Date();
+      let institution = await tx.institution.findUnique({ where: { cnpj: input.institution.cnpj } });
+      if (institution) {
+        const live = await tx.subscription.count({ where: { institutionId: institution.id, status: { in: ["ACTIVE", "PAST_DUE"] } } });
+        if (live > 0) throw new SignupError("already-active", "Este CNPJ já tem um Plano de Manutenção ativo. Entre na área da escola para acessá-lo.");
+      } else {
+        const { name, legalName, cnpj, cep, street, streetNumber, complement, district, city, state } = input.institution;
+        institution = await tx.institution.create({
+          data: { name, legalName, cnpj, cep, street, streetNumber, complement, district, city, state, phone: input.owner.phone },
+        });
+      }
+
+      const email = input.owner.email;
+      let user = await tx.clientUser.findUnique({ where: { email } });
+      if (user && user.institutionId !== institution.id) {
+        throw new SignupError("email-other-institution", "Este e-mail já está cadastrado em outra instituição. Use outro e-mail.");
+      }
+      if (!user) {
+        // Instituição que já tem responsável não ganha um novo dono só por informar o CNPJ.
+        const others = await tx.clientUser.count({ where: { institutionId: institution.id, removedAt: null } });
+        if (others > 0) {
+          throw new SignupError("email-other-institution", "Este CNPJ já está cadastrado com outro responsável. Use o e-mail dele ou fale com a Simumed.");
+        }
+        user = await tx.clientUser.create({ data: { institutionId: institution.id, name: input.owner.name, email, role: "OWNER" } });
+      }
+
+      await tx.subscription.updateMany({
+        where: { institutionId: institution.id, status: "PENDING" },
+        data: { status: "CANCELED", canceledAt: now, cancelReason: "substituída por nova tentativa" },
+      });
+
+      const annual = input.billing === "ANNUAL";
+      const priceCents = annual ? tier.annualCents : tier.monthlyCents;
+      const sub = await tx.subscription.create({
+        data: {
+          accessToken: randomBytes(24).toString("hex"),
+          institutionId: institution.id,
+          tierId: tier.id,
+          tierName: tier.name,
+          priceCents,
+          equipmentLimit: tier.equipmentLimit,
+          revisionsPerYear: tier.revisionsPerYear,
+          partsDiscountPercent: tier.partsDiscountPercent,
+          billing: input.billing,
+          graceDays: settings.planGraceDays,
+          minMonths: settings.planMinMonths,
+          termsVersion: settings.planTermsVersion,
+          termsAcceptedAt: now,
+          termsAcceptedById: user.id,
+          termsAcceptedIp: ip,
+          events: { create: { type: "created", message: "Assinatura iniciada no site" } },
+        },
+      });
+      let invoiceId: string | null = null;
+      if (annual) {
+        const inv = await tx.invoice.create({
+          data: { subscriptionId: sub.id, amountCents: priceCents, periodStart: now, periodEnd: addMonths(now, 12), dueAt: new Date(now.getTime() + 3 * DAY_MS) },
+        });
+        invoiceId = inv.id;
+      }
+      return { subscriptionId: sub.id, accessToken: sub.accessToken, invoiceId };
+    });
+
+  try {
+    return await run();
+  } catch (e) {
+    // dois cadastros simultâneos do mesmo CNPJ/e-mail: o perdedor repete e reaproveita o que o outro criou
+    if (isUniqueViolation(e)) return run();
+    throw e;
+  }
+}
+
+async function loadPayable(subscriptionId: string) {
+  const sub = await prisma.subscription.findUnique({ where: { id: subscriptionId }, include: { termsAcceptedBy: true } });
+  if (!sub || sub.status !== "PENDING" || sub.billing !== "MONTHLY_CARD" || sub.mpPreapprovalId) {
+    throw new SignupError("not-payable", "Esta assinatura não está aguardando pagamento.");
+  }
+  return sub;
+}
+
+/** Cobra o primeiro mês no cartão (assinatura recorrente no provedor). O token do cartão nunca é gravado nem logado. */
+export async function payMonthly(subscriptionId: string, cardToken: string): Promise<{ status: SubscriptionStatus; message?: string }> {
+  await loadPayable(subscriptionId);
+  return withAttempt(subscriptionId, `attempt:${subscriptionId}`, async (n) => {
+    const sub = await loadPayable(subscriptionId); // pode ter mudado entre a leitura e a trava
+    const payerEmail = sub.termsAcceptedBy?.email;
+    if (!payerEmail) throw new SignupError("not-payable", "Esta assinatura não tem responsável cadastrado.");
+    const decline = async (why: string): Promise<{ value: { status: SubscriptionStatus; message?: string }; retry: boolean }> => {
+      await prisma.subscriptionEvent.create({ data: { subscriptionId, type: "payment", message: why } });
+      return { value: { status: "PENDING" as const, message: DECLINED }, retry: true };
+    };
+
+    let created;
+    try {
+      created = await getPaymentProvider().createSubscription(
+        {
+          subscriptionId,
+          reason: `Plano de Manutenção Simumed — ${sub.tierName}`,
+          amountCents: sub.priceCents,
+          payerEmail,
+          cardToken,
+          backUrl: `${siteUrl()}/area-da-escola`,
+        },
+        n,
+      );
+    } catch (e) {
+      console.error("[plano] falha ao criar assinatura no provedor:", e instanceof Error ? e.message : "erro");
+      return decline("Cartão recusado ou falha ao criar a assinatura no provedor");
+    }
+
+    if (created.status === "authorized") {
+      await prisma.subscription.update({ where: { id: subscriptionId }, data: { mpPreapprovalId: created.id } });
+      await activateSubscription(subscriptionId);
+      return { value: { status: "ACTIVE" as const }, retry: false };
+    }
+    if (created.status === "pending") {
+      await prisma.subscription.update({ where: { id: subscriptionId }, data: { mpPreapprovalId: created.id } });
+      await prisma.subscriptionEvent.create({ data: { subscriptionId, type: "payment", message: "Assinatura criada no provedor; aguardando confirmação" } });
+      return { value: { status: "PENDING" as const, message: "Estamos aguardando a confirmação do seu banco. Avisaremos por e-mail assim que o plano for ativado." }, retry: false };
+    }
+    return decline(`Cartão recusado (${created.status})`);
+  });
+}
+
+/**
+ * Ativa a assinatura aguardando pagamento. Idempotente e seguro sob concorrência:
+ * só quem vira PENDING → ACTIVE envia o e-mail de boas-vindas (fora de transação).
+ */
+export async function activateSubscription(subscriptionId: string, now = new Date()): Promise<{ activated: boolean }> {
+  const sub = await prisma.subscription.findUnique({ where: { id: subscriptionId } });
+  if (!sub || sub.status !== "PENDING") return { activated: false };
+  const { count } = await prisma.subscription.updateMany({
+    where: { id: subscriptionId, status: "PENDING" },
+    data: { status: "ACTIVE", ...activationDates(now, { billing: sub.billing, graceDays: sub.graceDays, minMonths: sub.minMonths }) },
+  });
+  if (count !== 1) return { activated: false };
+  await prisma.subscriptionEvent.create({ data: { subscriptionId, type: "status", message: "Plano ativado" } });
+
+  try {
+    const user =
+      (sub.termsAcceptedById && (await prisma.clientUser.findFirst({ where: { id: sub.termsAcceptedById, removedAt: null } }))) ||
+      (await prisma.clientUser.findFirst({ where: { institutionId: sub.institutionId, role: "OWNER", removedAt: null }, orderBy: { createdAt: "asc" } }));
+    if (user) {
+      const token = await createLoginToken(user.id, now);
+      await sendWelcome(user.email, user.name, sub.tierName, loginLinkUrl(token));
+    }
+  } catch (e) {
+    console.error("[plano] falha ao enviar boas-vindas:", e instanceof Error ? e.message : "erro");
+  }
+  return { activated: true };
+}
