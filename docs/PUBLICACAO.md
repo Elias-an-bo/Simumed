@@ -80,6 +80,7 @@ Para conferir: painel da loja → **Configurações → Testar envio de e-mail**
 | `EMAIL_FROM` | `Simumed <contato@simumed.com.br>` |
 | `STORE_NOTIFY_EMAIL` | e-mail que recebe avisos de vendas e orçamentos |
 | `STORAGE_PROVIDER` | `netlify` |
+| `ROTINA_SECRET` | um texto aleatório longo (40+ caracteres), usado só pela rotina diária do Plano de Manutenção |
 
 4. Clique em **Deploy**. Na primeira publicação o catálogo (303 produtos e 240 com foto) é carregado no banco.
 5. Abra o endereço provisório (`algo.netlify.app`) e confira se a loja abriu.
@@ -108,7 +109,19 @@ Para conferir: painel da loja → **Configurações → Testar envio de e-mail**
 4. Revise os produtos marcados como **sem foto** e **medidas estimadas**.
 5. Faça uma compra de teste de valor baixo com Pix e confira: e-mail recebido, pedido “Pagamento aprovado” no painel.
 
+## Rotina diária do Plano de Manutenção
+
+A função agendada `netlify/functions/rotina-diaria.mts` roda todo dia às **07h de Brasília** (10h UTC) e chama
+`POST /api/interno/rotina`. Ela gera as faturas de renovação (30 dias antes), manda o lembrete (7 dias antes),
+expira planos anuais não renovados (15 dias depois do fim), cancela cadastros pendentes com mais de 7 dias e
+envia a você um resumo por e-mail quando houver algo a fazer.
+
+Para funcionar, crie em **Site configuration → Environment variables** a variável `ROTINA_SECRET` com um valor longo
+e aleatório (a mesma lista da tabela acima). Sem ela a rota responde 404 e a função agendada não faz nada.
+Confira em **Logs → Functions** da Netlify se a execução das 07h respondeu 200.
+
 ## Rotina
+
 
 - **Venda paga** → você recebe e-mail → no painel, abra o pedido, gere a etiqueta no Melhor Envio com o endereço
   mostrado, e marque como **Enviado** com o código de rastreio (o cliente recebe por e-mail).

@@ -572,3 +572,9 @@ model ServiceRecord {
   @@index([equipmentId])
   @@index([ticketId])
 }
+
+/// Uma linha por dia (America/Sao_Paulo, "AAAA-MM-DD") em que a rotina diária mandou o resumo ao dono.
+model RoutineRun {
+  day   String   @id
+  ranAt DateTime @default(now())
+}

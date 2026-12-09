@@ -55,7 +55,7 @@ export async function applyPreapprovalUpdate(subscriptionId: string, pre: Provid
   return { changed };
 }
 
-async function ownerOf(sub: Subscription) {
+export async function ownerOf(sub: Subscription) {
   return (
     (sub.termsAcceptedById && (await prisma.clientUser.findFirst({ where: { id: sub.termsAcceptedById, removedAt: null } }))) ||
     (await prisma.clientUser.findFirst({ where: { institutionId: sub.institutionId, role: "OWNER", removedAt: null }, orderBy: { createdAt: "asc" } }))
