@@ -19,27 +19,36 @@ export type WebhookResult = { ok: true } | { ignored: true };
 const isUniqueViolation = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
 const isCancelledAtProvider = (status: string) => status === "cancelled" || status === "canceled";
 
-/** Aplica o estado da preapproval à assinatura. Repetição (mesmo id + status) não faz nada. */
+/** Trava a linha da assinatura até o fim da transação: notificações simultâneas se aplicam uma depois da outra. */
+async function lockSubscription(tx: Prisma.TransactionClient, id: string) {
+  await tx.$queryRaw`SELECT id FROM "Subscription" WHERE id = ${id} FOR UPDATE`;
+}
+
+/**
+ * Aplica o estado da preapproval à assinatura. O evento (id + status) é o registro e a trava dos efeitos
+ * colaterais; a transição de status é recalculada a cada notificação, a partir da linha travada e da leitura
+ * atual do provedor, e é idempotente por construção.
+ */
 export async function applyPreapprovalUpdate(subscriptionId: string, pre: ProviderSubscription, now = new Date()): Promise<{ changed: boolean }> {
-  const changed = await prisma
-    .$transaction(async (tx) => {
-      await tx.subscriptionEvent.create({
-        data: { subscriptionId, type: "status", message: `Mercado Pago: assinatura ${pre.id} ${pre.status}`, dedupeKey: `pre:${pre.id}:${pre.status}` },
-      });
-      const cur = await tx.subscription.findUniqueOrThrow({ where: { id: subscriptionId } });
-      const next = nextSubscriptionStatus(cur.status, { kind: "preapproval", status: pre.status });
-      // PENDING → ACTIVE é feito por activateSubscription (datas, e-mail), fora da transação
-      if (next === cur.status || (cur.status === "PENDING" && next === "ACTIVE")) return true;
+  const changed = await prisma.$transaction(async (tx) => {
+    await lockSubscription(tx, subscriptionId); // antes do insert: a chave estrangeira do evento já seguraria a linha em modo compartilhado (deadlock)
+    const { count } = await tx.subscriptionEvent.createMany({
+      data: [{ subscriptionId, type: "status", message: `Mercado Pago: assinatura ${pre.id} ${pre.status}`, dedupeKey: `pre:${pre.id}:${pre.status}` }],
+      skipDuplicates: true,
+    });
+    const cur = await tx.subscription.findUniqueOrThrow({ where: { id: subscriptionId } });
+    // recusada antes de ativar: a assinatura se encerra e a escola assina de novo (o vínculo fica)
+    const status = pre.status === "rejected" && cur.status === "PENDING" ? "cancelled" : pre.status;
+    const next = nextSubscriptionStatus(cur.status, { kind: "preapproval", status });
+    // PENDING → ACTIVE é feito por activateSubscription (datas, e-mail), fora da transação
+    if (next !== cur.status && !(cur.status === "PENDING" && next === "ACTIVE")) {
       await tx.subscription.update({
         where: { id: subscriptionId },
         data: { status: next, ...(next === "CANCELED" ? { canceledAt: now, cancelReason: "cancelada no Mercado Pago" } : {}) },
       });
-      return true;
-    })
-    .catch((e) => {
-      if (isUniqueViolation(e)) return false;
-      throw e;
-    });
+    }
+    return count === 1;
+  });
 
   // Também em repetições: se uma chamada anterior caiu antes de ativar, esta termina o serviço. No-op fora de PENDING.
   if (pre.status === "authorized") await activateSubscription(subscriptionId, now);
@@ -60,14 +69,20 @@ export async function applyAuthorizedPayment(subscriptionId: string, ap: Authori
 
   const changed = await prisma
     .$transaction(async (tx) => {
-      await tx.subscriptionEvent.create({
-        data: {
-          subscriptionId,
-          type: "payment",
-          message: `Mercado Pago: cobrança ${ap.id} ${ap.status}${ap.paymentStatus ? ` (pagamento ${ap.paymentStatus})` : ""}`,
-          dedupeKey: `ap:${ap.id}:${ap.status}:${ap.paymentStatus ?? "-"}`,
-        },
+      await lockSubscription(tx, subscriptionId);
+      const { count } = await tx.subscriptionEvent.createMany({
+        data: [
+          {
+            subscriptionId,
+            type: "payment",
+            message: `Mercado Pago: cobrança ${ap.id} ${ap.status}${ap.paymentStatus ? ` (pagamento ${ap.paymentStatus})` : ""}`,
+            dedupeKey: `ap:${ap.id}:${ap.status}:${ap.paymentStatus ?? "-"}`,
+          },
+        ],
+        skipDuplicates: true,
       });
+      if (count === 0) return false; // notificação repetida
+      if (!approved && !failed) return true; // outros estados (agendada, pendente...) só ficam no registro
       const sub = await tx.subscription.findUniqueOrThrow({ where: { id: subscriptionId } });
       const next = nextSubscriptionStatus(sub.status, { kind: "charge", approved });
       const data: Prisma.SubscriptionUpdateInput = {};
@@ -111,7 +126,7 @@ export async function applyAuthorizedPayment(subscriptionId: string, ap: Authori
       return true;
     })
     .catch((e) => {
-      if (isUniqueViolation(e)) return false; // notificação repetida
+      if (isUniqueViolation(e)) return false; // corrida pela mesma fatura (authorizedPaymentId único): a outra aplicou
       throw e;
     });
 

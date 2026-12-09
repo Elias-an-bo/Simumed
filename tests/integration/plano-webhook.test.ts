@@ -184,6 +184,71 @@ describe("webhook de preapproval", () => {
   });
 });
 
+describe("rodada de correções", () => {
+  it("preapproval rejected com assinatura PENDING: CANCELED, vínculo mantido", async () => {
+    const { subscriptionId, preId } = await pendingSub();
+    stubPre({ id: preId, status: "rejected", externalReference: subscriptionId });
+    await handlePreapprovalNotification(preId);
+    const s = await sub(subscriptionId);
+    expect(s.status).toBe("CANCELED");
+    expect(s.cancelReason).toBe("cancelada no Mercado Pago");
+    expect(s.mpPreapprovalId).toBe(preId);
+  });
+
+  it("cobrança agendada, pendente ou cancelada em assinatura ACTIVE não muda o status", async () => {
+    const { subscriptionId, preId } = await pendingSub();
+    stubPre({ id: preId, status: "authorized", externalReference: subscriptionId });
+    await handlePreapprovalNotification(preId);
+    stubAp({ id: "ap-s", preapprovalId: preId, status: "scheduled", paymentStatus: null, paymentId: null });
+    await handleAuthorizedPaymentNotification("ap-s");
+    stubAp({ id: "ap-p", preapprovalId: preId, status: "processed", paymentStatus: "in_process" });
+    await handleAuthorizedPaymentNotification("ap-p");
+    stubAp({ id: "ap-c", preapprovalId: preId, status: "cancelled", paymentStatus: null, paymentId: null });
+    await handleAuthorizedPaymentNotification("ap-c");
+    expect((await sub(subscriptionId)).status).toBe("ACTIVE");
+    expect(failedMails()).toHaveLength(0);
+    expect(await events(subscriptionId, "ap:")).toHaveLength(3);
+  });
+
+  it("authorized, paused, authorized, paused termina PAST_DUE", async () => {
+    const { subscriptionId, preId } = await pendingSub();
+    for (const status of ["authorized", "paused", "authorized", "paused"]) {
+      stubPre({ id: preId, status, externalReference: subscriptionId });
+      await handlePreapprovalNotification(preId);
+    }
+    expect((await sub(subscriptionId)).status).toBe("PAST_DUE");
+    expect(welcomeMails()).toHaveLength(1);
+  });
+
+  it("cancelled + cobrança aprovada simultâneas nunca terminam ACTIVE", async () => {
+    for (let i = 0; i < 5; i++) {
+      const { subscriptionId, preId } = await pendingSub();
+      stubPre({ id: preId, status: "authorized", externalReference: subscriptionId });
+      await handlePreapprovalNotification(preId);
+      stubAp({ id: `ap-race-${tag}-${i}`, preapprovalId: preId, status: "processed", paymentStatus: "rejected" });
+      await Promise.all([
+        handleAuthorizedPaymentNotification(`ap-race-${tag}-${i}`),
+        (async () => {
+          stubPre({ id: preId, status: "cancelled", externalReference: subscriptionId });
+          await handlePreapprovalNotification(preId);
+        })(),
+      ]);
+      expect((await sub(subscriptionId)).status).toBe("CANCELED");
+    }
+  });
+
+  it("duas cobranças aprovadas simultâneas: o período fica no mais recente", async () => {
+    const { subscriptionId, preId } = await pendingSub();
+    stubPre({ id: preId, status: "authorized", externalReference: subscriptionId });
+    await handlePreapprovalNotification(preId, new Date("2026-01-01T12:00:00Z"));
+    const late = new Date("2026-03-01T12:00:00Z");
+    const early = new Date("2026-02-01T12:00:00Z");
+    stubAp({ id: "ap-late", preapprovalId: preId, debitDate: late }, { "ap-early": { debitDate: early, paymentId: "9003" } });
+    await Promise.all([handleAuthorizedPaymentNotification("ap-early"), handleAuthorizedPaymentNotification("ap-late")]);
+    expect((await sub(subscriptionId)).currentPeriodStart!.toISOString()).toBe(late.toISOString());
+  });
+});
+
 describe("webhook de cobrança autorizada", () => {
   it("aprovada antes do authorized: ACTIVE e fatura paga, sem ativar duas vezes", async () => {
     const { subscriptionId, preId } = await pendingSub();
