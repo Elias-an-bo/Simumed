@@ -200,3 +200,28 @@ describe("convite", () => {
     expect((await prisma.clientUser.findUniqueOrThrow({ where: { email: fresh } })).institutionId).toBe(ids.a);
   });
 });
+
+describe("próxima revisão", () => {
+  it("vem da preventiva agendada no futuro, da própria instituição", async () => {
+    const id = await makeInstitution(5);
+    const other = await makeInstitution(5);
+    const now = new Date();
+    const day = 86_400_000;
+    const t = (institutionId: string, scheduledFor: Date | null, extra: Record<string, unknown> = {}) =>
+      prisma.ticket.create({ data: { institutionId, type: "PREVENTIVE", status: "SCHEDULED", title: "Rev", description: "d", scheduledFor, ...extra } });
+
+    expect((await getOverview(id, now)).nextRevision).toBeNull();
+
+    await t(id, new Date(now.getTime() - 2 * day)); // passada
+    await t(other, new Date(now.getTime() + 3 * day)); // outra instituição
+    await t(id, new Date(now.getTime() + 4 * day), { status: "OPEN" }); // não agendada
+    await t(id, new Date(now.getTime() + 5 * day), { type: "CORRECTIVE" }); // não preventiva
+    expect((await getOverview(id, now)).nextRevision).toBeNull();
+
+    const near = new Date(now.getTime() + 10 * day);
+    await t(id, new Date(now.getTime() + 30 * day));
+    await t(id, near);
+    expect((await getOverview(id, now)).nextRevision?.getTime()).toBe(near.getTime());
+    await prisma.ticket.deleteMany({ where: { institutionId: { in: [id, other] } } });
+  });
+});

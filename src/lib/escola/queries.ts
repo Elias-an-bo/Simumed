@@ -1,8 +1,6 @@
 import { prisma } from "@/lib/db";
 import { addMonths, revisionsDue, yearSavingsCents } from "@/lib/plano/regras";
 
-const DAY_MS = 86_400_000;
-
 /** A assinatura mais recente que não seja PENDING, ou null. */
 export function getCurrentSubscription(institutionId: string) {
   return prisma.subscription.findFirst({
@@ -32,7 +30,6 @@ export async function getOverview(institutionId: string, now: Date) {
   ]);
 
   let savings = 0;
-  let nextRevision: Date | null = null;
   let revisionsPending = 0;
   if (subscription?.startedAt) {
     const yearStart = contractYearStart(subscription.startedAt, now);
@@ -44,9 +41,14 @@ export async function getOverview(institutionId: string, now: Date) {
     savings = yearSavingsCents(records.map((r) => ({ laborReferenceCents: r.laborReferenceCents, parts: asParts(r.parts) })));
     const done = records.filter((r) => r.type === "PREVENTIVE").length;
     revisionsPending = revisionsDue({ startedAt: subscription.startedAt, revisionsPerYear: subscription.revisionsPerYear }, done, now);
-    const milestones = [new Date(yearStart.getTime() + 30 * DAY_MS), addMonths(yearStart, 6)].slice(0, subscription.revisionsPerYear);
-    nextRevision = milestones[done] ?? new Date(yearEnd.getTime() + 30 * DAY_MS);
   }
+  // a próxima revisão é a preventiva já agendada (schedulePreventiveAction)
+  const scheduled = await prisma.ticket.findFirst({
+    where: { institutionId, type: "PREVENTIVE", status: "SCHEDULED", scheduledFor: { gte: now } },
+    orderBy: { scheduledFor: "asc" },
+    select: { scheduledFor: true },
+  });
+  const nextRevision = scheduled?.scheduledFor ?? null;
 
   return {
     subscription,

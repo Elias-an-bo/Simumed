@@ -43,8 +43,17 @@ export default async function InicioPage() {
         />
         <Stat
           label="Próxima revisão preventiva"
-          value={o.nextRevision ? fmtDate(o.nextRevision) : "—"}
-          hint={o.revisionsPending > 0 ? "Já disponível: combine com a Simumed." : undefined}
+          value={o.nextRevision ? fmtDate(o.nextRevision) : "A combinar"}
+          hint={
+            <>
+              {!o.nextRevision && "A Simumed vai entrar em contato para agendar a próxima revisão."}
+              {o.revisionsPending > 0 && (
+                <span className="block">
+                  {o.revisionsPending === 1 ? "1 revisão pendente" : `${o.revisionsPending} revisões pendentes`} neste ano de contrato.
+                </span>
+              )}
+            </>
+          }
         />
         <Stat label="Chamados abertos" value={o.openTickets} />
         <Stat label="Economia no ano" value={formatBRL(o.yearSavingsCents)} hint="Mão de obra e desconto em peças no ano de contrato atual." />
