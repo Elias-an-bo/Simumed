@@ -12,6 +12,8 @@ data/private/
 *.pdf
 # exceção: carrosséis em PDF gerados para o LinkedIn (conteúdo público)
 !marketing/posts/*.pdf
+# exceção: proposta comercial do Plano de Manutenção (o termo de adesão leva dados da empresa e fica fora)
+!marketing/vendas/proposta-plano-manutencao.pdf
 public/uploads/
 src/generated/
 .superpowers/

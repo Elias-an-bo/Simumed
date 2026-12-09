@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Plano de Manutenção Simumed — Proposta 2027</title>
+<style>
+@font-face { font-family: "Archivo"; src: url("file:///home/user/Simumed/node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+@font-face { font-family: "Jakarta"; src: url("file:///home/user/Simumed/node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "Inter"; src: url("file:///home/user/Simumed/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --ink: #0a1a2f; --brand: #0b7a72; --teal: #46d6c2; --soft: #e6f4f2; --muted: #5a6b80; --line: #e2e8f0; --surface: #f5f7fa; }
+body { font-family: "Inter", sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; position: relative; overflow: hidden; page-break-after: always; display: flex; flex-direction: column; }
+.page:last-child { page-break-after: auto; }
+.hero { background-color: var(--ink); color: #fff; padding: 13mm 16mm 10mm;
+  background-image: radial-gradient(ellipse 70% 60% at 85% 30%, rgb(70 214 194 / 16%), transparent 70%),
+  linear-gradient(rgb(70 214 194 / 8%) 1px, transparent 1px), linear-gradient(90deg, rgb(70 214 194 / 8%) 1px, transparent 1px);
+  background-size: 100% 100%, 12mm 12mm, 12mm 12mm; }
+.bar { display: flex; justify-content: space-between; align-items: center; }
+.logo { display: flex; align-items: center; gap: 3mm; font-family: "Jakarta"; font-weight: 800; font-size: 17pt; letter-spacing: -0.03em; }
+.logo svg { width: 10mm; height: 10mm; }
+.logo .med { color: #5fd3c5; }
+.tag { font-family: "Archivo"; font-weight: 700; font-size: 8pt; letter-spacing: 0.14em; text-transform: uppercase; color: var(--teal); }
+h1 { font-family: "Archivo"; font-stretch: 112%; font-weight: 760; font-size: 25pt; line-height: 1.05; letter-spacing: -0.02em; margin-top: 8mm; max-width: 150mm; }
+.hero p.lead { margin-top: 3.5mm; font-size: 11.5pt; color: rgb(255 255 255 / 82%); max-width: 160mm; }
+.content { padding: 7mm 16mm 0; flex: 1; display: flex; flex-direction: column; }
+h2 { font-family: "Archivo"; font-stretch: 110%; font-weight: 740; font-size: 14pt; letter-spacing: -0.01em; margin-bottom: 3.5mm; }
+h2 .k { color: var(--brand); }
+.inc { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 6mm; }
+.inc li { list-style: none; display: flex; gap: 2.6mm; align-items: flex-start; }
+.inc svg { flex: none; width: 5mm; height: 5mm; margin-top: 0.4mm; color: var(--brand); }
+.inc b { display: block; font-weight: 650; }
+.inc span { color: var(--muted); font-size: 9.5pt; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 1mm; font-size: 10pt; }
+th, td { padding: 2.1mm 3mm; text-align: left; border-bottom: 1px solid var(--line); }
+thead th { font-family: "Archivo"; font-weight: 700; font-size: 8pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+thead th.tier { text-transform: none; letter-spacing: 0; font-size: 12pt; color: var(--ink); font-stretch: 108%; }
+thead th.tier small { display: block; font-family: "Inter"; font-weight: 500; font-size: 8.5pt; color: var(--muted); }
+th.hl, td.hl { background: var(--soft); }
+thead th.hl { border-radius: 3mm 3mm 0 0; }
+td.price { font-family: "Archivo"; font-stretch: 100%; font-weight: 740; font-size: 13pt; }
+td.price small { font-family: "Inter"; font-weight: 500; font-size: 8.5pt; color: var(--muted); }
+.note { margin-top: 2.5mm; font-size: 9pt; color: var(--muted); }
+.call { margin-top: auto; margin-bottom: 5mm; background: var(--soft); border: 1px solid #bfe5df; border-radius: 4mm; padding: 4.5mm 5mm; display: flex; gap: 4mm; align-items: center; }
+.call .badge { flex: none; font-family: "Archivo"; font-weight: 760; font-size: 8pt; letter-spacing: 0.1em; text-transform: uppercase; color: #fff; background: var(--brand); padding: 1.6mm 3mm; border-radius: 99px; }
+.call p { font-size: 10.5pt; }
+.foot { padding: 4mm 16mm; background: var(--surface); border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 8.5pt; color: var(--muted); }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; }
+.step { border: 1px solid var(--line); border-radius: 3.5mm; padding: 4mm; }
+.step .n { display: grid; place-items: center; width: 7mm; height: 7mm; border-radius: 50%; background: var(--brand); color: #fff; font-family: "Archivo"; font-weight: 760; font-size: 10pt; }
+.step b { display: block; margin-top: 2.5mm; font-weight: 650; line-height: 1.3; }
+.step span { display: block; margin-top: 1.2mm; font-size: 9pt; color: var(--muted); line-height: 1.45; }
+.two { display: grid; grid-template-columns: 1.15fr 1fr; gap: 8mm; margin-top: 8mm; }
+.rules li { list-style: none; position: relative; padding-left: 4.5mm; margin-bottom: 2.2mm; font-size: 9.8pt; }
+.rules li::before { content: ""; position: absolute; left: 0; top: 2mm; width: 1.8mm; height: 1.8mm; border-radius: 50%; background: var(--teal); }
+.cov { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+.cov div { background: var(--surface); border-radius: 3mm; padding: 3.2mm 3.5mm; }
+.cov b { display: block; font-weight: 650; font-size: 10pt; }
+.cov span { font-size: 8.8pt; color: var(--muted); line-height: 1.4; display: block; margin-top: 0.8mm; }
+.pay li { list-style: none; margin-bottom: 2.4mm; font-size: 9.8pt; }
+.pay b { font-weight: 650; }
+.contact { margin-top: auto; margin-bottom: 9mm; background: var(--ink); color: #fff; border-radius: 4mm; padding: 6mm; display: flex; justify-content: space-between; align-items: center; gap: 6mm; }
+.contact h3 { font-family: "Archivo"; font-stretch: 110%; font-weight: 740; font-size: 15pt; line-height: 1.15; }
+.contact p { color: rgb(255 255 255 / 75%); font-size: 9.5pt; margin-top: 1.5mm; }
+.contact .ch { white-space: nowrap; text-align: right; font-size: 10.5pt; line-height: 1.7; }
+.contact .ch b { color: #5fd3c5; font-family: "Jakarta"; font-weight: 800; font-size: 12.5pt; letter-spacing: -0.01em; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="logo" viewBox="0 0 34 34"><rect x="1" y="1" width="32" height="32" rx="9" fill="#0b7a72"/><path d="M6 18h6l2.5-6 4 11 3-7.5L23 18h5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#e6f4f2"/><path d="m7 12.5 3.2 3.2L17 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<section class="page">
+  <header class="hero">
+    <div class="bar">
+      <div class="logo"><svg><use href="#logo"/></svg><span>simu<span class="med">med</span></span></div>
+      <div class="tag">Proposta comercial · 2027</div>
+    </div>
+    <h1>Plano de Manutenção: o laboratório funcionando o ano inteiro</h1>
+    <p class="lead">Manutenção preventiva e corretiva de simuladores, manequins, modelos anatômicos, microscópios e softwares de simulação, inclusive de equipamentos comprados de outros fornecedores, por um valor fixo e conhecido.</p>
+  </header>
+
+  <div class="content">
+    <h2>O que está <span class="k">incluso</span></h2>
+    <ul class="inc">
+      <li><svg><use href="#ok"/></svg><div><b>2 revisões preventivas por ano</b><span>Limpeza, testes, ajustes e calibração de cada equipamento coberto, com relatório.</span></div></li>
+      <li><svg><use href="#ok"/></svg><div><b>Mão de obra dos reparos inclusa</b><span>Quando algo para, o conserto dos equipamentos cobertos não tem custo de serviço.</span></div></li>
+      <li><svg><use href="#ok"/></svg><div><b>Peças com 15% a 20% de desconto</b><span>Sempre orçadas antes. Nenhuma peça é trocada sem a sua autorização.</span></div></li>
+      <li><svg><use href="#ok"/></svg><div><b>Resposta em até 1 dia útil</b><span>Chamados pelo WhatsApp ou e-mail, com prioridade na agenda técnica.</span></div></li>
+      <li><svg><use href="#ok"/></svg><div><b>Histórico de cada equipamento</b><span>Tudo registrado. Área online da instituição a partir de janeiro de 2027.</span></div></li>
+      <li><svg><use href="#ok"/></svg><div><b>No local ou por envio</b><span>Atendimento no local na Grande São Paulo; demais regiões por envio do equipamento.</span></div></li>
+    </ul>
+
+    <h2 style="margin-top:6mm">Faixas do <span class="k">plano</span></h2>
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th class="tier">Essencial<small>até 5 equipamentos</small></th>
+          <th class="tier hl">Laboratório<small>até 15 equipamentos</small></th>
+          <th class="tier">Centro de Simulação<small>até 40 equipamentos</small></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><th>Mensal (cartão)</th><td class="price">R$ 390<small>/mês</small></td><td class="price hl">R$ 890<small>/mês</small></td><td class="price">R$ 1.890<small>/mês</small></td></tr>
+        <tr><th>Anual</th><td class="price">R$ 3.900<small>/ano</small></td><td class="price hl">R$ 8.900<small>/ano</small></td><td class="price">R$ 18.900<small>/ano</small></td></tr>
+        <tr><th>Revisões preventivas</th><td>2 por ano</td><td class="hl">2 por ano</td><td>2 por ano</td></tr>
+        <tr><th>Desconto em peças</th><td>15%</td><td class="hl">15%</td><td>20%</td></tr>
+      </tbody>
+    </table>
+    <p class="note">No anual, a instituição paga 10 mensalidades e tem 12 meses de cobertura. Mais de 40 equipamentos ou várias unidades: proposta sob medida.</p>
+
+    <div class="call">
+      <span class="badge">Até 19/12</span>
+      <p><b>Contratando até 19 de dezembro, reservamos a sua primeira revisão na agenda de janeiro</b>, para o laboratório começar o semestre com tudo testado e funcionando.</p>
+    </div>
+  </div>
+  <footer class="foot"><span>Simumed · CNPJ 66.105.553/0001-17 · Cotia/SP</span><span>Proposta válida até 31/01/2027 · 1/2</span></footer>
+</section>
+
+<section class="page">
+  <div class="content" style="padding-top:14mm">
+    <h2>Como <span class="k">funciona</span></h2>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><b>Lista dos equipamentos</b><span>Você envia tipo, marca e modelo do que quer cobrir. Indicamos a faixa certa.</span></div>
+      <div class="step"><span class="n">2</span><b>Adesão e pagamento</b><span>Termo de adesão assinado e escolha entre mensal no cartão ou anual.</span></div>
+      <div class="step"><span class="n">3</span><b>Vistoria de entrada</b><span>Na primeira revisão, testamos e registramos o estado de cada equipamento.</span></div>
+      <div class="step"><span class="n">4</span><b>Chamado quando precisar</b><span>Algo parou? Abra o chamado e respondemos em até 1 dia útil.</span></div>
+    </div>
+
+    <div class="two">
+      <div>
+        <h2>Equipamentos <span class="k">cobertos</span></h2>
+        <div class="cov">
+          <div><b>Simuladores e manequins</b><span>Enfermagem, RCP, parto, injeção, trauma: peles, veias, sensores, monitores e componentes.</span></div>
+          <div><b>Modelos anatômicos</b><span>Peças, encaixes e suportes, reposição de partes e restauração de pintura.</span></div>
+          <div><b>Microscópios</b><span>Limpeza e alinhamento óptico, revisão mecânica, iluminação, foco e platina.</span></div>
+          <div><b>Softwares de simulação</b><span>Instalação, atualização, configuração de cenários e suporte ao uso.</span></div>
+        </div>
+      </div>
+      <div>
+        <h2>Regras <span class="k">claras</span></h2>
+        <ul class="rules">
+          <li>Carência de 30 dias para reparos corretivos.</li>
+          <li>Defeitos já existentes, encontrados na vistoria de entrada, são orçados à parte, com o desconto do plano.</li>
+          <li>Plano mensal: permanência mínima de 6 meses. Depois, cancela quando quiser.</li>
+          <li>Equipamento enviado: ida por conta da instituição, volta por conta da Simumed.</li>
+          <li>Valor garantido por 12 meses a partir da adesão.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="two" style="margin-top:7mm">
+      <div>
+        <h2>Formas de <span class="k">pagamento</span></h2>
+        <ul class="pay">
+          <li><b>Mensal:</b> cobrança automática no cartão de crédito da instituição.</li>
+          <li><b>Anual:</b> Pix, boleto ou cartão de crédito.</li>
+          <li><b>Instituições públicas:</b> enviamos proposta formal para pesquisa de preços, dispensa ou licitação.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Por que a <span class="k">Simumed</span></h2>
+        <ul class="rules">
+          <li>Especializada em equipamentos de ensino em saúde: simulação, anatomia e microscopia.</li>
+          <li>Atendemos também equipamentos comprados de outros fornecedores.</li>
+          <li>Proposta formal com CNPJ e atendimento direto com a equipe técnica.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="contact">
+      <div>
+        <h3>Vamos montar o plano do seu laboratório?</h3>
+        <p>Envie a lista de equipamentos e devolvemos a proposta com a faixa indicada em até 1 dia útil.</p>
+      </div>
+      <div class="ch">WhatsApp <b>(11) 97528-1770</b><br><b>simumed.com.br</b></div>
+    </div>
+  </div>
+  <footer class="foot"><span>Simumed · CNPJ 66.105.553/0001-17 · Cotia/SP</span><span>Proposta válida até 31/01/2027 · 2/2</span></footer>
+</section>
+</body>
+</html>
