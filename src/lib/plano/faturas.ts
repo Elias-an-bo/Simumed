@@ -97,6 +97,7 @@ export async function payInvoice(
 export async function applyInvoicePayment(
   invoiceId: string,
   payment: { id: string; status: string; statusDetail?: string | null },
+  opts: { method?: PaymentMethodValue } = {},
 ): Promise<{ changed: boolean }> {
   const changed = await prisma
     .$transaction(async (tx) => {
@@ -118,7 +119,7 @@ export async function applyInvoicePayment(
         data: {
           paymentStatus: payment.status,
           ...(approved && !current ? { paymentId: payment.id } : {}),
-          ...(becomesPaid ? { status: "PAID", paidAt: new Date() } : {}),
+          ...(becomesPaid ? { status: "PAID", paidAt: new Date(), ...(opts.method ? { method: opts.method } : {}) } : {}),
         },
       });
       if (approved && inv.status === "CANCELED") {
@@ -157,4 +158,20 @@ export async function applyInvoicePayment(
     if (inv?.status === "PAID") await activateSubscription(inv.subscriptionId);
   }
   return { changed };
+}
+
+const METHODS: PaymentMethodValue[] = ["PIX", "CARD", "BOLETO"];
+
+/**
+ * Baixa manual feita pelo painel (pagamento recebido fora do site): mesmo caminho do pagamento online aprovado,
+ * para as duas formas não se afastarem. Idempotente: fatura já paga não muda; cancelada é recusada.
+ */
+export async function markInvoicePaid(invoiceId: string, method: PaymentMethodValue): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!METHODS.includes(method)) return { ok: false, error: "Forma de pagamento inválida." };
+  const inv = await prisma.invoice.findUnique({ where: { id: String(invoiceId) }, select: { id: true, status: true } });
+  if (!inv) return { ok: false, error: "Fatura não encontrada." };
+  if (inv.status === "PAID") return { ok: true };
+  if (inv.status === "CANCELED") return { ok: false, error: "Esta fatura está cancelada e não pode ser baixada." };
+  await applyInvoicePayment(inv.id, { id: `manual-${inv.id}`, status: "approved", statusDetail: "baixa manual no painel" }, { method });
+  return { ok: true };
 }

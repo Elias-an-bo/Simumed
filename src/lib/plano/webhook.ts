@@ -161,14 +161,16 @@ async function cancelOrphan(subscriptionId: string, pre: ProviderSubscription) {
   const dedupeKey = `orphan:${pre.id}`;
   if (await prisma.subscriptionEvent.findUnique({ where: { dedupeKey } })) return;
   let message: string;
+  let type = "payment";
   try {
     await getPaymentProvider().cancelSubscription(pre.id);
     message = `Assinatura extra ${pre.id} no Mercado Pago cancelada no provedor (não é a vigente desta assinatura)`;
   } catch (e) {
     console.error("[plano] falha ao cancelar assinatura extra no provedor:", e instanceof Error ? e.message : "erro");
     message = `Assinatura extra ${pre.id} no Mercado Pago NÃO foi cancelada; revisar manualmente para evitar cobrança`;
+    type = "manual-review";
   }
-  await prisma.subscriptionEvent.create({ data: { subscriptionId, type: "payment", message, dedupeKey } }).catch((e) => {
+  await prisma.subscriptionEvent.create({ data: { subscriptionId, type, message, dedupeKey } }).catch((e) => {
     if (!isUniqueViolation(e)) throw e;
   });
 }

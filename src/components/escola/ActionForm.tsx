@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useTransition } from "react";
-import { unstable_rethrow } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import type { ActionResult } from "@/lib/escola/guard";
 
@@ -16,9 +16,12 @@ export function ActionForm({
   resetOnSuccess,
   disabled,
   doneLabel = "Salvo.",
+  successHref,
   children,
 }: {
-  action: (fd: FormData) => Promise<ActionResult>;
+  /** Pode devolver `id` (criação); com `successHref`, vai para `${successHref}${id}`. */
+  action: (fd: FormData) => Promise<ActionResult | { ok: true; id: string }>;
+  successHref?: string;
   submitLabel: string;
   resetOnSuccess?: boolean;
   disabled?: boolean;
@@ -29,6 +32,7 @@ export function ActionForm({
   const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
   const [busyPhotos, setBusyPhotos] = useState(false);
+  const router = useRouter();
   return (
     <form
       onSubmit={(e) => {
@@ -41,6 +45,7 @@ export function ActionForm({
             setError(r.ok ? null : r.error);
             setDone(r.ok);
             if (r.ok && resetOnSuccess) form.reset();
+            if (r.ok && successHref && "id" in r) router.push(`${successHref}${r.id}`);
           } catch (e) {
             // redirect()/notFound() da ação são navegação, não falha de envio
             unstable_rethrow(e);

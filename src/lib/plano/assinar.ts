@@ -23,7 +23,49 @@ export interface SignupResult {
   invoiceId: string | null;
 }
 
-const isUniqueViolation = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
+export const isUniqueViolation = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
+
+type Tx = Prisma.TransactionClient;
+
+/**
+ * Reaproveita (ou cria) a instituição pelo CNPJ e o responsável pelo e-mail, dentro da transação.
+ * Serializa chamadas simultâneas da mesma instituição (FOR UPDATE). `blockStatuses`: estados de assinatura
+ * que impedem um novo cadastro. Compartilhado com a criação de assinatura faturada pelo painel.
+ */
+export async function resolveInstitutionAndOwner(
+  tx: Tx,
+  inputInstitution: SignupInput["institution"],
+  inputOwner: SignupInput["owner"],
+  blockStatuses: SubscriptionStatus[],
+) {
+  let institution = await tx.institution.findUnique({ where: { cnpj: inputInstitution.cnpj } });
+  if (institution) {
+    // serializa cadastros simultâneos da mesma instituição (duplo clique, duas abas)
+    await tx.$queryRaw`SELECT id FROM "Institution" WHERE id = ${institution.id} FOR UPDATE`;
+    const live = await tx.subscription.count({ where: { institutionId: institution.id, status: { in: blockStatuses } } });
+    if (live > 0) throw new SignupError("already-active", "Este CNPJ já tem um Plano de Manutenção ativo. Entre na área da escola para acessá-lo.");
+  } else {
+    const { name, legalName, cnpj, cep, street, streetNumber, complement, district, city, state } = inputInstitution;
+    institution = await tx.institution.create({
+      data: { name, legalName, cnpj, cep, street, streetNumber, complement, district, city, state, phone: inputOwner.phone },
+    });
+  }
+
+  const email = inputOwner.email;
+  let user = await tx.clientUser.findUnique({ where: { email } });
+  if (user && user.institutionId !== institution.id) {
+    throw new SignupError("email-other-institution", "Este e-mail já está cadastrado em outra instituição. Use outro e-mail.");
+  }
+  if (!user) {
+    // Instituição com plano já iniciado (dados a proteger) não ganha um novo dono só por informar o CNPJ.
+    const started = await tx.subscription.count({ where: { institutionId: institution.id, startedAt: { not: null } } });
+    if (started > 0) {
+      throw new SignupError("email-other-institution", "Este CNPJ já está cadastrado com outro responsável. Use o e-mail dele ou fale com a Simumed.");
+    }
+    user = await tx.clientUser.create({ data: { institutionId: institution.id, name: inputOwner.name, email, role: "OWNER" } });
+  }
+  return { institution, user };
+}
 
 export async function startSignup(input: SignupInput, ip: string): Promise<SignupResult> {
   const settings = await getSettings();
@@ -33,32 +75,7 @@ export async function startSignup(input: SignupInput, ip: string): Promise<Signu
   const run = () =>
     prisma.$transaction(async (tx) => {
       const now = new Date();
-      let institution = await tx.institution.findUnique({ where: { cnpj: input.institution.cnpj } });
-      if (institution) {
-        // serializa cadastros simultâneos da mesma instituição (duplo clique, duas abas)
-        await tx.$queryRaw`SELECT id FROM "Institution" WHERE id = ${institution.id} FOR UPDATE`;
-        const live = await tx.subscription.count({ where: { institutionId: institution.id, status: { in: ["ACTIVE", "PAST_DUE"] } } });
-        if (live > 0) throw new SignupError("already-active", "Este CNPJ já tem um Plano de Manutenção ativo. Entre na área da escola para acessá-lo.");
-      } else {
-        const { name, legalName, cnpj, cep, street, streetNumber, complement, district, city, state } = input.institution;
-        institution = await tx.institution.create({
-          data: { name, legalName, cnpj, cep, street, streetNumber, complement, district, city, state, phone: input.owner.phone },
-        });
-      }
-
-      const email = input.owner.email;
-      let user = await tx.clientUser.findUnique({ where: { email } });
-      if (user && user.institutionId !== institution.id) {
-        throw new SignupError("email-other-institution", "Este e-mail já está cadastrado em outra instituição. Use outro e-mail.");
-      }
-      if (!user) {
-        // Instituição com plano já iniciado (dados a proteger) não ganha um novo dono só por informar o CNPJ.
-        const started = await tx.subscription.count({ where: { institutionId: institution.id, startedAt: { not: null } } });
-        if (started > 0) {
-          throw new SignupError("email-other-institution", "Este CNPJ já está cadastrado com outro responsável. Use o e-mail dele ou fale com a Simumed.");
-        }
-        user = await tx.clientUser.create({ data: { institutionId: institution.id, name: input.owner.name, email, role: "OWNER" } });
-      }
+      const { institution, user } = await resolveInstitutionAndOwner(tx, input.institution, input.owner, ["ACTIVE", "PAST_DUE"]);
 
       const replaced = await tx.subscription.findMany({
         where: { institutionId: institution.id, status: "PENDING", mpPreapprovalId: { not: null } },
@@ -121,7 +138,7 @@ export async function startSignup(input: SignupInput, ip: string): Promise<Signu
     } catch (e) {
       console.error("[plano] falha ao cancelar assinatura substituída no provedor:", e instanceof Error ? e.message : "erro");
       await prisma.subscriptionEvent
-        .create({ data: { subscriptionId: old.id, type: "payment", message: "Falha ao cancelar a assinatura no provedor após substituição; revisar manualmente para evitar cobrança" } })
+        .create({ data: { subscriptionId: old.id, type: "manual-review", message: "Falha ao cancelar a assinatura no provedor após substituição; revisar manualmente para evitar cobrança" } })
         .catch(() => {});
     }
   }
@@ -186,7 +203,7 @@ export async function payMonthly(subscriptionId: string, cardToken: string): Pro
           await getPaymentProvider().cancelSubscription(created.id);
         } catch (e) {
           console.error("[plano] falha ao cancelar assinatura órfã no provedor:", e instanceof Error ? e.message : "erro");
-          await prisma.subscriptionEvent.create({ data: { subscriptionId, type: "payment", message: `Assinatura ${created.id} criada no provedor após substituição e não cancelada; revisar manualmente para evitar cobrança` } });
+          await prisma.subscriptionEvent.create({ data: { subscriptionId, type: "manual-review", message: `Assinatura ${created.id} criada no provedor após substituição e não cancelada; revisar manualmente para evitar cobrança` } });
         }
         await prisma.subscriptionEvent.create({ data: { subscriptionId, type: "payment", message: `Assinatura ${created.id} criada no provedor depois que esta foi substituída; cancelada no provedor` } });
         return { value: { status: cur.status, message: "Esta assinatura foi substituída por uma nova tentativa. Reinicie a assinatura." }, retry: false };

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ExternalLink, FileText, Gauge, LogOut, Package, Settings, ShoppingBag, Tags } from "lucide-react";
+import { ExternalLink, FileText, Gauge, LifeBuoy, LogOut, MessageSquare, Package, Settings, ShoppingBag, Tags } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { requireAdmin } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
+import { getPendingCounts } from "@/lib/plano/pendencias";
 import { logoutAction } from "../actions";
 
 export const metadata: Metadata = { title: "Painel", robots: { index: false } };
@@ -11,14 +12,17 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
-  const [newQuotes, toShip] = await Promise.all([
+  const [newQuotes, toShip, pending] = await Promise.all([
     prisma.quoteRequest.count({ where: { status: "NEW" } }),
     prisma.order.count({ where: { status: { in: ["PAID", "PREPARING"] } } }),
+    getPendingCounts(new Date()),
   ]);
   const nav = [
     { href: "/admin", label: "Resumo", icon: Gauge },
     { href: "/admin/pedidos", label: "Pedidos", icon: ShoppingBag, count: toShip },
     { href: "/admin/orcamentos", label: "Orçamentos", icon: FileText, count: newQuotes },
+    { href: "/admin/assinaturas", label: "Assinaturas", icon: LifeBuoy, count: pending.pastDue + pending.manualReview },
+    { href: "/admin/chamados", label: "Chamados", icon: MessageSquare, count: pending.ticketsWithoutResponse },
     { href: "/admin/produtos", label: "Produtos", icon: Package },
     { href: "/admin/categorias", label: "Categorias e margens", icon: Tags },
     { href: "/admin/configuracoes", label: "Configurações", icon: Settings },

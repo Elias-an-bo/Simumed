@@ -3,12 +3,16 @@ import { AlertTriangle } from "lucide-react";
 import { AdminTitle, OrderStatusBadge, QuoteStatusBadge, QUOTE_TYPE_SHORT, fmtDate } from "@/components/admin/ui";
 import { prisma } from "@/lib/db";
 import { formatBRL } from "@/lib/money";
+import { ConfirmButton } from "@/components/escola/ConfirmButton";
+import { resolveManualReviewAction } from "@/lib/plano/admin-actions";
+import { getPendingCounts, unresolvedManualReviews } from "@/lib/plano/pendencias";
 
 export default async function AdminHome() {
   const monthStart = new Date();
   monthStart.setDate(1);
   monthStart.setHours(0, 0, 0, 0);
-  const [sales, pending, toShip, newQuotes, orders, quotes, settings, noPhoto, estimated] = await Promise.all([
+  const now = new Date();
+  const [sales, pending, toShip, newQuotes, orders, quotes, settings, noPhoto, estimated, plan, manual] = await Promise.all([
     prisma.order.aggregate({ _sum: { totalCents: true }, _count: true, where: { paidAt: { gte: monthStart }, status: { not: "CANCELED" } } }),
     prisma.order.count({ where: { status: "PENDING_PAYMENT" } }),
     prisma.order.count({ where: { status: { in: ["PAID", "PREPARING"] } } }),
@@ -18,6 +22,8 @@ export default async function AdminHome() {
     prisma.settings.findUnique({ where: { id: "default" } }),
     prisma.product.count({ where: { active: true, images: { none: {} } } }),
     prisma.product.count({ where: { active: true, dimsEstimated: true } }),
+    getPendingCounts(now),
+    unresolvedManualReviews(),
   ]);
   const setup = [
     !settings?.originCep && "CEP de origem dos envios (necessário para o frete)",
@@ -60,6 +66,45 @@ export default async function AdminHome() {
           </li>
         ))}
       </ul>
+      <h2 className="mb-3 mt-8 text-lg font-bold">Plano de manutenção</h2>
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          ["Chamados sem resposta", plan.ticketsWithoutResponse, "passaram de 1 dia útil", "/admin/chamados?filtro=sem-resposta"],
+          ["Revisões a agendar", plan.revisionsToSchedule, "preventivas esperadas no ano", "/admin/assinaturas?status=ACTIVE"],
+          ["Pagamentos em atraso", plan.pastDue, "assinaturas e faturas vencidas", "/admin/assinaturas?status=PAST_DUE"],
+          ["Notas fiscais a emitir", plan.invoicesWithoutNf, "faturas pagas sem nota", "/admin/assinaturas"],
+        ].map(([k, v, hint, href]) => (
+          <li key={String(k)}>
+            <Link href={String(href)} className="card block p-5 hover:shadow-[var(--shadow-lift)]">
+              <p className="text-sm text-muted">{k}</p>
+              <p className={`num mt-1 font-[family-name:var(--font-display)] text-2xl font-bold ${Number(v) > 0 ? "text-brand" : "text-ink"}`}>{v}</p>
+              <p className="text-xs text-muted">{hint}</p>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {manual.length > 0 && (
+        <section className="mt-6 rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-5 text-warn">
+          <h2 className="flex items-center gap-2 text-lg font-bold">
+            <AlertTriangle className="size-5" aria-hidden /> Revisar no Mercado Pago
+          </h2>
+          <p className="mt-1 text-sm">Uma operação no Mercado Pago não terminou sozinha. Corrija por lá (para não haver cobrança indevida) e marque como resolvido.</p>
+          <ul className="mt-3 divide-y divide-warn/20 text-sm">
+            {manual.map((e) => (
+              <li key={e.id} className="flex flex-wrap items-center gap-3 py-3">
+                <span className="min-w-0 flex-1">
+                  <Link href={`/admin/assinaturas/${e.subscription.id}`} className="font-semibold underline">
+                    #{e.subscription.number} · {e.subscription.institution.name}
+                  </Link>
+                  <span className="block">{e.message}</span>
+                  <span className="text-xs">{fmtDate(e.createdAt)}</span>
+                </span>
+                <ConfirmButton action={resolveManualReviewAction.bind(null, e.id)} label="Marcar como resolvido" confirm="Você já corrigiu isso no Mercado Pago?" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <section className="card p-5">
           <div className="flex items-center justify-between">

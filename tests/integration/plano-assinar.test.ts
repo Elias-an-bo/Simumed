@@ -267,7 +267,7 @@ describe("cadastro da instituição", () => {
     await prisma.subscription.update({ where: { id: second.subscriptionId }, data: { mpPreapprovalId: `fake-sub-old2-${tag}` } });
     const third = await startSignup(input, "10.0.1.13");
     expect(third.subscriptionId).toBeTruthy();
-    const ev = await prisma.subscriptionEvent.findMany({ where: { subscriptionId: second.subscriptionId, type: "payment" } });
+    const ev = await prisma.subscriptionEvent.findMany({ where: { subscriptionId: second.subscriptionId, type: "manual-review" } });
     expect(ev.some((e) => e.message.includes("revisar manualmente"))).toBe(true);
   });
 

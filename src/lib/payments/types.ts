@@ -68,5 +68,7 @@ export interface PaymentProvider {
   getSubscription(id: string): Promise<ProviderSubscription>;
   cancelSubscription(id: string): Promise<void>;
   updateSubscriptionCard(id: string, cardToken: string): Promise<void>;
+  /** Muda o valor das próximas cobranças da assinatura (troca de faixa). */
+  updateSubscriptionAmount(id: string, amountCents: number): Promise<void>;
   getAuthorizedPayment(id: string): Promise<AuthorizedPayment>;
 }

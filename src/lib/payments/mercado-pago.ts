@@ -129,6 +129,13 @@ export class MercadoPagoProvider implements PaymentProvider {
     );
   }
 
+  async updateSubscriptionAmount(id: string, amountCents: number): Promise<void> {
+    await this.request(`/preapproval/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify({ auto_recurring: { transaction_amount: amountCents / 100, currency_id: "BRL" } }),
+    });
+  }
+
   async getAuthorizedPayment(id: string): Promise<AuthorizedPayment> {
     const p = await this.request(`/authorized_payments/${encodeURIComponent(id)}`);
     return {

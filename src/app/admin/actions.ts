@@ -251,6 +251,13 @@ export async function saveCategoryMarkupsAction(fd: FormData) {
 
 // ---------- configurações ----------
 
+const UFS = new Set(["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"]);
+/** "SP, RJ" → ["SP","RJ"]; qualquer sigla inválida (ou lista vazia) mantém o valor atual. */
+function ufsOf(raw: string, fallback: string[]): string[] {
+  const list = [...new Set(raw.toUpperCase().split(/[\s,;]+/).filter(Boolean))];
+  return list.length > 0 && list.every((u) => UFS.has(u)) ? list : fallback;
+}
+
 export async function saveSettingsAction(fd: FormData) {
   await requireAdmin();
   const before = await prisma.settings.upsert({ where: { id: "default" }, update: {}, create: { id: "default" } });
@@ -274,6 +281,11 @@ export async function saveSettingsAction(fd: FormData) {
     pixDiscountPercent: num("pixDiscountPercent", 0, 30, before.pixDiscountPercent),
     maxInstallments: Math.round(num("maxInstallments", 1, 12, before.maxInstallments)),
     quoteThresholdCents: parseBRLToCents(str(fd, "quoteThreshold") || "0") || before.quoteThresholdCents,
+    // plano de manutenção (só mexe se o formulário trouxe os campos)
+    ...(fd.has("planGraceDays") ? { planGraceDays: Math.round(num("planGraceDays", 0, 365, before.planGraceDays)), planMinMonths: Math.round(num("planMinMonths", 0, 36, before.planMinMonths)) } : {}),
+    ...(fd.has("planTermsVersion") ? { planTermsVersion: str(fd, "planTermsVersion").slice(0, 40) || before.planTermsVersion } : {}),
+    ...(fd.has("serviceRegionLabel") ? { serviceRegionLabel: str(fd, "serviceRegionLabel").slice(0, 80) || before.serviceRegionLabel } : {}),
+    ...(fd.has("serviceRegionUfs") ? { serviceRegionUfs: ufsOf(str(fd, "serviceRegionUfs"), before.serviceRegionUfs) } : {}),
   };
   await prisma.settings.update({ where: { id: "default" }, data });
   if (data.defaultMarkupPercent !== before.defaultMarkupPercent) await recomputePrices();

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ORDER_STATUS_LABEL, type OrderStatusValue } from "@/lib/orders/status";
+import type { InvoiceStatus, SubscriptionStatus, TicketStatus } from "@/generated/prisma/client";
+import { INVOICE_STATUS_LABEL, SUBSCRIPTION_STATUS_LABEL, TICKET_STATUS_LABEL } from "@/lib/plano/labels";
 
 const ORDER_STYLE: Record<OrderStatusValue, string> = {
   PENDING_PAYMENT: "bg-warn-soft text-warn",
@@ -20,6 +22,23 @@ export const QUOTE_TYPE_SHORT = { PRODUCTS: "Produtos", SOFTWARE: "Softwares", M
 export function QuoteStatusBadge({ status }: { status: keyof typeof QUOTE_STATUS_LABEL }) {
   const style = status === "NEW" ? "bg-warn-soft text-warn" : status === "WON" ? "bg-success-soft text-success" : status === "LOST" ? "bg-[#fdecec] text-danger" : "bg-brand-soft text-brand";
   return <span className={`badge ${style}`}>{QUOTE_STATUS_LABEL[status]}</span>;
+}
+
+const TONE = { warn: "bg-warn-soft text-warn", ok: "bg-success-soft text-success", bad: "bg-[#fdecec] text-danger", info: "bg-brand-soft text-brand", mute: "bg-surface text-muted" } as const;
+
+export function SubscriptionStatusBadge({ status }: { status: SubscriptionStatus }) {
+  const tone = { PENDING: "warn", ACTIVE: "ok", PAST_DUE: "bad", CANCELED: "mute", EXPIRED: "mute" } as const;
+  return <span className={`badge ${TONE[tone[status]]}`}>{SUBSCRIPTION_STATUS_LABEL[status]}</span>;
+}
+
+export function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
+  const tone = { OPEN: "warn", PAID: "ok", CANCELED: "mute" } as const;
+  return <span className={`badge ${TONE[tone[status]]}`}>{INVOICE_STATUS_LABEL[status]}</span>;
+}
+
+export function TicketStatusBadge({ status }: { status: TicketStatus }) {
+  const tone = { OPEN: "warn", ANALYZING: "info", WAITING_SCHOOL: "info", SCHEDULED: "info", IN_REPAIR: "info", DONE: "ok", CANCELED: "mute" } as const;
+  return <span className={`badge ${TONE[tone[status]]}`}>{TICKET_STATUS_LABEL[status]}</span>;
 }
 
 export function AdminTitle({ title, children, back }: { title: string; children?: React.ReactNode; back?: { href: string; label: string } }) {

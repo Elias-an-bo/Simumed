@@ -1,4 +1,6 @@
 import { AdminTitle, Notice } from "@/components/admin/ui";
+import { ActionForm } from "@/components/escola/ActionForm";
+import { savePlanTiersAction } from "@/lib/plano/admin-actions";
 import { prisma } from "@/lib/db";
 import { formatDocument } from "@/lib/documents";
 import { changePasswordAction, saveSettingsAction, sendTestEmailAction } from "../../actions";
@@ -8,6 +10,7 @@ const MSG: Record<string, string> = { senha: "Senha atual incorreta.", "senha-cu
 export default async function SettingsAdmin({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string; email?: string; para?: string; motivo?: string }> }) {
   const sp = await searchParams;
   const s = await prisma.settings.upsert({ where: { id: "default" }, update: {}, create: { id: "default" } });
+  const tiers = await prisma.planTier.findMany({ orderBy: { position: "asc" } });
   const f = (name: string, label: string, value: string | number | null, hint?: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <div>
       <label className="label" htmlFor={`s-${name}`}>{label}</label>
@@ -43,9 +46,58 @@ export default async function SettingsAdmin({ searchParams }: { searchParams: Pr
           {f("pixDiscountPercent", "Desconto no Pix (%)", s.pixDiscountPercent, undefined, { inputMode: "decimal" })}
           {f("maxInstallments", "Parcelas máximas no cartão", s.maxInstallments, "Confira as condições de parcelamento na sua conta do Mercado Pago", { inputMode: "numeric" })}
           {f("quoteThreshold", "Acima deste preço, só orçamento (R$)", (s.quoteThresholdCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 }), undefined, { inputMode: "decimal" })}
-          <button type="submit" className="btn btn-primary mt-2">Salvar configurações</button>
+        </section>
+        <section className="card grid content-start gap-4 p-5 xl:col-span-2">
+          <h2 className="text-lg font-bold">Plano de manutenção</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {f("serviceRegionLabel", "Região atendida (texto do site)", s.serviceRegionLabel)}
+            {f("serviceRegionUfs", "UFs atendidas", s.serviceRegionUfs.join(", "), "Siglas separadas por vírgula. Só instituições dessas UFs podem assinar")}
+            {f("planGraceDays", "Carência (dias)", s.planGraceDays, "Reparos corretivos nesse período são orçados à parte. Vale para as próximas assinaturas", { inputMode: "numeric" })}
+            {f("planMinMonths", "Permanência mínima no mensal (meses)", s.planMinMonths, "Vale para as próximas assinaturas", { inputMode: "numeric" })}
+            {f("planTermsVersion", "Versão do termo", s.planTermsVersion, "Mude quando o texto do termo mudar: cada assinatura guarda a versão aceita")}
+          </div>
+          <button type="submit" className="btn btn-primary mt-2 justify-self-start">Salvar configurações</button>
         </section>
       </form>
+      <section className="card mt-6 grid gap-4 p-5">
+        <h2 className="text-lg font-bold">Faixas do plano</h2>
+        <p className="text-sm text-muted">
+          Mudar uma faixa vale só para novas assinaturas: quem já assinou mantém o valor e as condições do dia da assinatura. Para mudar uma escola de faixa, use a página da assinatura. Desmarque “Ativa” para tirar a faixa do site.
+        </p>
+        <ActionForm action={savePlanTiersAction} submitLabel="Salvar faixas" doneLabel="Faixas salvas.">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[860px] text-left text-sm">
+              <thead className="text-xs uppercase tracking-wide text-muted">
+                <tr>
+                  <th className="px-2 py-2">Nome</th>
+                  <th className="px-2 py-2">Equip.</th>
+                  <th className="px-2 py-2">Mensal (R$)</th>
+                  <th className="px-2 py-2">Anual (R$)</th>
+                  <th className="px-2 py-2">Revisões/ano</th>
+                  <th className="px-2 py-2">Peças (%)</th>
+                  <th className="px-2 py-2">Ordem</th>
+                  <th className="px-2 py-2">Ativa</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...tiers.map((t) => ({ key: t.id, p: (k: string) => `${k}_${t.id}`, t })), { key: "new", p: (k: string) => `new_${k}`, t: null }].map(({ key, p, t }) => (
+                  <tr key={key} className="align-top">
+                    {t && <td className="hidden"><input type="hidden" name="ids" value={t.id} /></td>}
+                    <td className="px-2 py-1"><input name={p("name")} aria-label="Nome da faixa" defaultValue={t?.name ?? ""} placeholder={t ? undefined : "Nova faixa (opcional)"} className="field h-10 min-h-0" /></td>
+                    <td className="px-2 py-1"><input name={p("limit")} aria-label="Limite de equipamentos" defaultValue={t?.equipmentLimit ?? ""} inputMode="numeric" className="field h-10 min-h-0 w-20" /></td>
+                    <td className="px-2 py-1"><input name={p("monthly")} aria-label="Valor mensal" defaultValue={t ? (t.monthlyCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : ""} inputMode="decimal" className="field h-10 min-h-0 w-28" /></td>
+                    <td className="px-2 py-1"><input name={p("annual")} aria-label="Valor anual" defaultValue={t ? (t.annualCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : ""} inputMode="decimal" className="field h-10 min-h-0 w-32" /></td>
+                    <td className="px-2 py-1"><input name={p("revisions")} aria-label="Revisões por ano" defaultValue={t?.revisionsPerYear ?? 2} inputMode="numeric" className="field h-10 min-h-0 w-20" /></td>
+                    <td className="px-2 py-1"><input name={p("discount")} aria-label="Desconto em peças (%)" defaultValue={t?.partsDiscountPercent ?? ""} inputMode="numeric" className="field h-10 min-h-0 w-20" /></td>
+                    <td className="px-2 py-1"><input name={p("position")} aria-label="Ordem no site" defaultValue={t?.position ?? tiers.length + 1} inputMode="numeric" className="field h-10 min-h-0 w-20" /></td>
+                    <td className="px-2 py-3"><input type="checkbox" name={p("active")} aria-label="Faixa ativa" defaultChecked={t ? t.active : true} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </ActionForm>
+      </section>
       <form action={sendTestEmailAction} className="card mt-6 grid max-w-xl gap-4 p-5">
         <h2 className="text-lg font-bold">Testar envio de e-mail</h2>
         <p className="text-sm text-muted">

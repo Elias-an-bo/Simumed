@@ -181,6 +181,7 @@ describe("webhook de preapproval", () => {
     const ev = await events(subscriptionId, `orphan:${extra}`);
     expect(ev).toHaveLength(1);
     expect(ev[0].message).toMatch(/revis/i);
+    expect(ev[0].type).toBe("manual-review");
   });
 });
 

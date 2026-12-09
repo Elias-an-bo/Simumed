@@ -84,6 +84,19 @@ export async function sendTicketUpdated(to: string, name: string, t: { number: n
   return sendEmail({ to, subject: `Chamado nº ${t.number}: atualização — Simumed`, html, text });
 }
 
+/** E-mail para a escola quando uma revisão preventiva é agendada. */
+export async function sendRevisionScheduled(to: string, name: string, t: { number: number; scheduledFor: Date }) {
+  const day = fmtDate(t.scheduledFor);
+  const html = layout(
+    "Revisão preventiva agendada",
+    p(`Olá, ${escapeHtml(name)}.`) +
+      p(`Agendamos a revisão preventiva dos seus equipamentos para <strong>${day}</strong>. Se a data não servir, responda pelo chamado.`) +
+      button(ticketUrl(t.number), "Ver o agendamento"),
+  );
+  const text = `Olá, ${name}.\n\nAgendamos a revisão preventiva dos seus equipamentos para ${day}. Se a data não servir, responda pelo chamado.\n\nVer o agendamento: ${ticketUrl(t.number)}`;
+  return sendEmail({ to, subject: `Revisão preventiva agendada para ${day} — Simumed`, html, text });
+}
+
 /** Aviso para a Simumed: chamado novo ou resposta da escola. Nunca lança erro. */
 export async function sendTicketMessageToStore(t: { number: number; title: string; institutionName: string; authorName: string; body: string; photos: number; isNew: boolean }) {
   try {
