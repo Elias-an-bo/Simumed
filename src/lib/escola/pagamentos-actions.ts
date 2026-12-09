@@ -15,6 +15,9 @@ const OWNER_ONLY = "Só o responsável da instituição pode fazer isso.";
 const CANCEL_FAILED = "Não conseguimos cancelar agora. Tente de novo em instantes.";
 const CARD_FAILED = "Não conseguimos atualizar o cartão. Confira os dados ou use outro cartão.";
 
+const IN_PROGRESS = "Cancelamento já em andamento.";
+const LOCK_STALE_MS = 2 * 60_000;
+
 const isUnique = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
 
 export async function cancelSubscriptionAction(): Promise<ActionResult> {
@@ -29,13 +32,25 @@ export async function cancelSubscriptionAction(): Promise<ActionResult> {
 
   // trava contra clique duplo e duas abas: só uma chamada chega ao provedor
   const lockKey = `cancel:${sub.id}`;
-  try {
-    await prisma.subscriptionEvent.create({
+  const insertLock = () =>
+    prisma.subscriptionEvent.create({
       data: { subscriptionId: sub.id, type: "cancel", message: "Cancelamento pedido pela escola", dedupeKey: lockKey },
     });
+  try {
+    await insertLock();
   } catch (e) {
-    if (isUnique(e)) return fail("Cancelamento já em andamento.");
-    throw e;
+    if (!isUnique(e)) throw e;
+    // trava mais velha que a janela é de uma chamada que morreu no meio: libera e tenta de novo uma vez
+    const lock = await prisma.subscriptionEvent.findUnique({ where: { dedupeKey: lockKey }, select: { createdAt: true } });
+    const cutoff = new Date(Date.now() - LOCK_STALE_MS);
+    if (!lock || lock.createdAt >= cutoff) return fail(IN_PROGRESS);
+    await prisma.subscriptionEvent.deleteMany({ where: { dedupeKey: lockKey, createdAt: { lt: cutoff } } });
+    try {
+      await insertLock();
+    } catch (e2) {
+      if (isUnique(e2)) return fail(IN_PROGRESS);
+      throw e2;
+    }
   }
 
   try {

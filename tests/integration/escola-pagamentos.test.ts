@@ -115,6 +115,26 @@ describe("cancelamento", () => {
     expect(provider.cancelSubscription).toHaveBeenCalledOnce();
   });
 
+  it("trava velha (mais de 2 minutos) não impede o cancelamento", async () => {
+    const x = await make();
+    current.value = x.owner;
+    await prisma.subscriptionEvent.create({
+      data: { subscriptionId: x.sub.id, type: "cancel", message: "velha", dedupeKey: `cancel:${x.sub.id}`, createdAt: new Date(Date.now() - 3 * 60_000) },
+    });
+    expect(await cancelSubscriptionAction()).toEqual({ ok: true });
+    expect(provider.cancelSubscription).toHaveBeenCalledOnce();
+    expect((await prisma.subscription.findUniqueOrThrow({ where: { id: x.sub.id } })).status).toBe("CANCELED");
+  });
+
+  it("trava recente ainda bloqueia", async () => {
+    const x = await make();
+    current.value = x.owner;
+    await prisma.subscriptionEvent.create({ data: { subscriptionId: x.sub.id, type: "cancel", message: "nova", dedupeKey: `cancel:${x.sub.id}` } });
+    expect(await cancelSubscriptionAction()).toEqual({ ok: false, error: "Cancelamento já em andamento." });
+    expect(provider.cancelSubscription).not.toHaveBeenCalled();
+    expect((await prisma.subscription.findUniqueOrThrow({ where: { id: x.sub.id } })).status).toBe("ACTIVE");
+  });
+
   it("falha do provedor: status intacto, trava liberada e nova tentativa possível", async () => {
     const x = await make();
     current.value = x.owner;
