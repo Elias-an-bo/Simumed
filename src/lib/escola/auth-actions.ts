@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { prisma } from "@/lib/db";
 import { sendLoginLink } from "@/lib/plano/emails";
 import { clientIp, rateLimit } from "@/lib/security/rate-limit";
@@ -35,8 +36,15 @@ export async function requestLoginLinkAction(_prev: LoginLinkState, fd: FormData
       select: { id: true },
     });
     if (!subscribed) return SENT;
-    const token = await createLoginToken(user.id);
-    await sendLoginLink(user.email, user.name, loginLinkUrl(token));
+    // token + e-mail saem do caminho da resposta: o tempo não revela se o e-mail existe
+    after(async () => {
+      try {
+        const token = await createLoginToken(user.id);
+        await sendLoginLink(user.email, user.name, loginLinkUrl(token));
+      } catch (e) {
+        console.error("[escola] erro ao enviar link de acesso:", e instanceof Error ? e.message : "falha");
+      }
+    });
   } catch (e) {
     console.error("[escola] erro ao enviar link de acesso:", e);
   }
@@ -45,13 +53,21 @@ export async function requestLoginLinkAction(_prev: LoginLinkState, fd: FormData
 
 export async function confirmLoginAction(fd: FormData) {
   const token = String(fd.get("t") ?? "");
-  const found = await consumeLoginToken(token);
-  if (!found) redirect("/area-da-escola/entrar?erro=link");
-  const user = await prisma.clientUser.update({
-    where: { id: found.userId },
-    data: { lastLoginAt: new Date() },
-    select: { id: true, sessionVersion: true },
-  });
-  await createSchoolSession(user.id, user.sessionVersion);
-  redirect("/area-da-escola");
+  let ok = false;
+  try {
+    const found = await consumeLoginToken(token);
+    if (found) {
+      const user = await prisma.clientUser.update({
+        where: { id: found.userId },
+        data: { lastLoginAt: new Date() },
+        select: { id: true, sessionVersion: true },
+      });
+      await createSchoolSession(user.id, user.sessionVersion);
+      ok = true;
+    }
+  } catch (e) {
+    console.error("[escola] erro ao confirmar acesso:", e instanceof Error ? e.message : "falha");
+  }
+  // redirect() lança por desenho: fica fora do try
+  redirect(ok ? "/area-da-escola" : "/area-da-escola/entrar?erro=link");
 }
