@@ -5,6 +5,7 @@ const LINKS = [
   { href: "/area-da-escola", label: "Início" },
   { href: "/area-da-escola/equipamentos", label: "Equipamentos" },
   { href: "/area-da-escola/chamados", label: "Chamados" },
+  { href: "/area-da-escola/pagamentos", label: "Pagamentos" },
   { href: "/area-da-escola/equipe", label: "Equipe" },
 ];
 

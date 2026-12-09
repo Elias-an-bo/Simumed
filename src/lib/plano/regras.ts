@@ -1,6 +1,6 @@
 /**
  * Regras puras do plano de manutenção. Nenhuma função lê o relógio: `now` é sempre parâmetro.
- * Datas em UTC.
+ * Cálculos em UTC; datas mostradas à escola no horário de Brasília (formatDateBR).
  */
 import type {
   Billing,
@@ -59,10 +59,9 @@ export function coverage(sub: { status: SubscriptionStatus; graceEndsAt: Date | 
   return { canOpenTickets, correctiveCovered };
 }
 
-function formatDateBR(d: Date): string {
-  const dd = String(d.getUTCDate()).padStart(2, "0");
-  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-  return `${dd}/${mm}/${d.getUTCFullYear()}`;
+/** Data para a escola, no horário de Brasília: 09/06/2027. */
+export function formatDateBR(d: Date): string {
+  return d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short" });
 }
 
 export function canCancel(

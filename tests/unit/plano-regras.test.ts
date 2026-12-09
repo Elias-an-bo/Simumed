@@ -83,6 +83,11 @@ describe("canCancel", () => {
   it("depois da permanência, ok", () => {
     expect(canCancel({ billing: "MONTHLY_CARD", status: "ACTIVE", minTermEndsAt: d("2027-02-01") }, "OWNER", now)).toEqual({ ok: true });
   });
+  it("a data da permanência sai no horário de São Paulo", () => {
+    const r = canCancel({ billing: "MONTHLY_CARD", status: "ACTIVE", minTermEndsAt: new Date("2027-06-10T01:00:00Z") }, "OWNER", now);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toContain("09/06/2027");
+  });
   it("anual não cancela", () => {
     expect(canCancel({ billing: "ANNUAL", status: "ACTIVE", minTermEndsAt: null }, "OWNER", now).ok).toBe(false);
   });

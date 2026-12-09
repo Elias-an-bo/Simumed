@@ -1,6 +1,6 @@
 import { sendEmail, storeNotifyAddress } from "@/lib/email/send";
 import { button, escapeHtml, layout, p, siteUrl } from "@/lib/email/templates";
-import { fmtDayMonth } from "@/lib/escola/format";
+import { fmtDate, fmtDayMonth } from "@/lib/escola/format";
 import { getSettings } from "@/lib/settings";
 
 export async function sendLoginLink(to: string, name: string, url: string) {
@@ -39,6 +39,18 @@ export async function sendPaymentFailed(to: string, name: string, tierName: stri
   );
   const text = `Olá, ${name}.\n\nNão conseguimos cobrar a mensalidade do Plano de Manutenção ${tierName} no cartão cadastrado. O banco recusou a cobrança.\n\nPara manter o plano em dia, atualize o cartão na área da escola: ${url}\n\nO Mercado Pago tenta cobrar de novo nos próximos dias. Se você já resolveu isso com o seu banco, pode ignorar este e-mail.`;
   return sendEmail({ to, subject: "Cobrança do Plano de Manutenção recusada — Simumed", html, text });
+}
+
+export async function sendCancellationConfirmed(to: string, name: string, tierName: string, canceledAt: Date) {
+  const day = fmtDate(canceledAt);
+  const html = layout(
+    "Cancelamento confirmado",
+    p(`Olá, ${escapeHtml(name)}.`) +
+      p(`O Plano de Manutenção ${escapeHtml(tierName)} da sua instituição foi cancelado em ${day}. Não haverá novas cobranças.`) +
+      p("Se foi um engano ou você quiser voltar, é só assinar de novo pelo site."),
+  );
+  const text = `Olá, ${name}.\n\nO Plano de Manutenção ${tierName} da sua instituição foi cancelado em ${day}. Não haverá novas cobranças.\n\nSe foi um engano ou você quiser voltar, é só assinar de novo pelo site.`;
+  return sendEmail({ to, subject: "Cancelamento do Plano de Manutenção confirmado — Simumed", html, text });
 }
 
 const ticketUrl = (number: number) => `${siteUrl()}/area-da-escola/chamados/${number}`;
