@@ -233,6 +233,24 @@ describe("cadastro da instituição", () => {
     expect(await prisma.clientUser.count({ where: { institutionId: inst.id } })).toBe(1);
   });
 
+  it("PENDING substituída que já existe no provedor é cancelada lá; falha no cancelamento não impede o cadastro", async () => {
+    const cancel = vi.spyOn(FakePaymentProvider.prototype, "cancelSubscription");
+    const input = form();
+    const first = await startSignup(input, "10.0.1.11");
+    await prisma.subscription.update({ where: { id: first.subscriptionId }, data: { mpPreapprovalId: `fake-sub-old-${tag}` } });
+    const second = await startSignup(input, "10.0.1.12");
+    expect(cancel).toHaveBeenCalledWith(`fake-sub-old-${tag}`);
+    expect(cancel).toHaveBeenCalledTimes(1);
+
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    cancel.mockRejectedValueOnce(new Error("Mercado Pago 500: falha"));
+    await prisma.subscription.update({ where: { id: second.subscriptionId }, data: { mpPreapprovalId: `fake-sub-old2-${tag}` } });
+    const third = await startSignup(input, "10.0.1.13");
+    expect(third.subscriptionId).toBeTruthy();
+    const ev = await prisma.subscriptionEvent.findMany({ where: { subscriptionId: second.subscriptionId, type: "payment" } });
+    expect(ev.some((e) => e.message.includes("revisar manualmente"))).toBe(true);
+  });
+
   it("e-mail de outra instituição: email-other-institution", async () => {
     const a = form();
     await startSignup(a, "10.0.1.5");

@@ -57,6 +57,10 @@ export async function startSignup(input: SignupInput, ip: string): Promise<Signu
         user = await tx.clientUser.create({ data: { institutionId: institution.id, name: input.owner.name, email, role: "OWNER" } });
       }
 
+      const replaced = await tx.subscription.findMany({
+        where: { institutionId: institution.id, status: "PENDING", mpPreapprovalId: { not: null } },
+        select: { id: true, mpPreapprovalId: true },
+      });
       await tx.subscription.updateMany({
         where: { institutionId: institution.id, status: "PENDING" },
         data: { status: "CANCELED", canceledAt: now, cancelReason: "substituída por nova tentativa" },
@@ -91,16 +95,30 @@ export async function startSignup(input: SignupInput, ip: string): Promise<Signu
         });
         invoiceId = inv.id;
       }
-      return { subscriptionId: sub.id, accessToken: sub.accessToken, invoiceId };
+      return { result: { subscriptionId: sub.id, accessToken: sub.accessToken, invoiceId }, replaced };
     });
 
+  let out;
   try {
-    return await run();
+    out = await run();
   } catch (e) {
     // dois cadastros simultâneos do mesmo CNPJ/e-mail: o perdedor repete e reaproveita o que o outro criou
-    if (isUniqueViolation(e)) return run();
-    throw e;
+    if (!isUniqueViolation(e)) throw e;
+    out = await run();
   }
+
+  // Assinaturas substituídas que já existem no provedor não podem continuar cobrando: cancela (sem falhar o cadastro).
+  for (const old of out.replaced) {
+    try {
+      await getPaymentProvider().cancelSubscription(old.mpPreapprovalId!);
+    } catch (e) {
+      console.error("[plano] falha ao cancelar assinatura substituída no provedor:", e instanceof Error ? e.message : "erro");
+      await prisma.subscriptionEvent
+        .create({ data: { subscriptionId: old.id, type: "payment", message: "Falha ao cancelar a assinatura no provedor após substituição; revisar manualmente para evitar cobrança" } })
+        .catch(() => {});
+    }
+  }
+  return out.result;
 }
 
 async function loadPayable(subscriptionId: string) {
