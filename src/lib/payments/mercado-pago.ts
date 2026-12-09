@@ -1,6 +1,15 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { onlyDigits } from "@/lib/documents";
-import type { CardData, PaymentMethodValue, PaymentOrder, PaymentProvider, PaymentResult } from "./types";
+import type {
+  AuthorizedPayment,
+  CardData,
+  PaymentMethodValue,
+  PaymentOrder,
+  PaymentProvider,
+  PaymentResult,
+  ProviderSubscription,
+  SubscriptionRequest,
+} from "./types";
 
 const API = "https://api.mercadopago.com";
 
@@ -60,6 +69,79 @@ export class MercadoPagoProvider implements PaymentProvider {
     return json as Record<string, any>;
   }
 
+  /**
+   * Chamadas que carregam token de cartão: o erro nunca inclui o corpo da resposta
+   * (o Mercado Pago pode ecoar campos da requisição), só status, código e mensagem sem o token.
+   */
+  private async requestSensitive(path: string, init: RequestInit & { idempotencyKey?: string }, secret: string) {
+    try {
+      return await this.request(path, init);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      const status = /^Mercado Pago (\d+)/.exec(msg)?.[1];
+      throw new Error(`Mercado Pago ${status ?? "erro"}: falha na chamada de assinatura`.replace(secret, "[redigido]"));
+    }
+  }
+
+  private toSubscription(p: Record<string, any>): ProviderSubscription {
+    return {
+      id: String(p.id),
+      status: p.status,
+      externalReference: p.external_reference ?? null,
+      nextPaymentDate: p.next_payment_date ? new Date(p.next_payment_date) : null,
+    };
+  }
+
+  async createSubscription(req: SubscriptionRequest, attempt: number): Promise<ProviderSubscription> {
+    const p = await this.requestSensitive(
+      "/preapproval",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          reason: req.reason,
+          external_reference: req.subscriptionId,
+          payer_email: req.payerEmail,
+          card_token_id: req.cardToken,
+          auto_recurring: { frequency: 1, frequency_type: "months", transaction_amount: req.amountCents / 100, currency_id: "BRL" },
+          back_url: req.backUrl,
+          status: "authorized",
+        }),
+        idempotencyKey: `${req.subscriptionId}-assinatura-${attempt}`,
+      },
+      req.cardToken,
+    );
+    return this.toSubscription(p);
+  }
+
+  async getSubscription(id: string): Promise<ProviderSubscription> {
+    return this.toSubscription(await this.request(`/preapproval/${encodeURIComponent(id)}`));
+  }
+
+  async cancelSubscription(id: string): Promise<void> {
+    await this.request(`/preapproval/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ status: "cancelled" }) });
+  }
+
+  async updateSubscriptionCard(id: string, cardToken: string): Promise<void> {
+    await this.requestSensitive(
+      `/preapproval/${encodeURIComponent(id)}`,
+      { method: "PUT", body: JSON.stringify({ card_token_id: cardToken }) },
+      cardToken,
+    );
+  }
+
+  async getAuthorizedPayment(id: string): Promise<AuthorizedPayment> {
+    const p = await this.request(`/authorized_payments/${encodeURIComponent(id)}`);
+    return {
+      id: String(p.id),
+      preapprovalId: String(p.preapproval_id),
+      status: p.status,
+      paymentId: p.payment?.id != null ? String(p.payment.id) : null,
+      paymentStatus: p.payment?.status ?? null,
+      amountCents: Math.round(Number(p.transaction_amount) * 100),
+      debitDate: p.debit_date ? new Date(p.debit_date) : null,
+    };
+  }
+
   async createPayment(order: PaymentOrder, method: PaymentMethodValue, card?: CardData, attempt = 1): Promise<PaymentResult> {
     const doc = onlyDigits(order.customerDocument);
     const payer: Record<string, unknown> = {
@@ -69,8 +151,8 @@ export class MercadoPagoProvider implements PaymentProvider {
     };
     const body: Record<string, unknown> = {
       transaction_amount: order.totalCents / 100,
-      description: `Pedido ${order.number} — Simumed`,
-      external_reference: order.id,
+      description: order.description ?? `Pedido ${order.number} — Simumed`,
+      external_reference: order.externalReference ?? order.id,
       statement_descriptor: "SIMUMED",
       ...(this.notificationUrl ? { notification_url: this.notificationUrl } : {}),
     };

@@ -1,5 +1,14 @@
 import { randomUUID } from "node:crypto";
-import type { CardData, PaymentMethodValue, PaymentOrder, PaymentProvider, PaymentResult } from "./types";
+import type {
+  AuthorizedPayment,
+  CardData,
+  PaymentMethodValue,
+  PaymentOrder,
+  PaymentProvider,
+  PaymentResult,
+  ProviderSubscription,
+  SubscriptionRequest,
+} from "./types";
 
 /** 1×1 px PNG transparente (QR de mentira para desenvolvimento). */
 const FAKE_QR = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=";
@@ -25,5 +34,19 @@ export class FakePaymentProvider implements PaymentProvider {
   }
   async getPayment(id: string) {
     return { id, status: "approved", externalReference: null };
+  }
+
+  async createSubscription(req: SubscriptionRequest, _attempt: number): Promise<ProviderSubscription> {
+    const status = req.cardToken === "recusar" ? "rejected" : "authorized";
+    return { id: `fake-sub-${randomUUID()}`, status, externalReference: req.subscriptionId, nextPaymentDate: new Date(Date.now() + 30 * 86400_000) };
+  }
+  async getSubscription(id: string): Promise<ProviderSubscription> {
+    return { id, status: "authorized", externalReference: null, nextPaymentDate: new Date(Date.now() + 30 * 86400_000) };
+  }
+  async cancelSubscription(_id: string): Promise<void> {}
+  async updateSubscriptionCard(_id: string, _cardToken: string): Promise<void> {}
+  /** O id da cobrança é repassado como preapprovalId (e como sufixo do paymentId), para testes poderem encadear. */
+  async getAuthorizedPayment(id: string): Promise<AuthorizedPayment> {
+    return { id, preapprovalId: id, status: "processed", paymentId: `fake-pay-${id}`, paymentStatus: "approved", amountCents: 0, debitDate: new Date() };
   }
 }
