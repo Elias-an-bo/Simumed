@@ -38,7 +38,6 @@ export default async function EquipePage() {
                 action={removeMemberAction.bind(null, m.id)}
                 label="Remover"
                 confirm={`Remover ${m.name} da equipe? O acesso é encerrado agora.`}
-                disabled={blocked}
               />
             )}
           </li>

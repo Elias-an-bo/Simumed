@@ -34,7 +34,7 @@ type Writer =
   | { error: { readonly ok: false; readonly error: string } }
   | { error?: undefined; session: Awaited<ReturnType<typeof requireSchool>>; sub: { status: string; equipmentLimit: number } };
 
-async function writer(ownerOnly = false): Promise<Writer> {
+async function writer(ownerOnly = false, ignorePlan = false): Promise<Writer> {
   const session = await requireSchool();
   if (ownerOnly && session.user.role !== "OWNER") {
     return { error: fail("Só o responsável da instituição pode fazer isso.") };
@@ -44,9 +44,9 @@ async function writer(ownerOnly = false): Promise<Writer> {
     orderBy: { createdAt: "desc" },
     select: { status: true, equipmentLimit: true },
   });
-  const blocked = writeBlock(sub);
+  const blocked = ignorePlan ? null : writeBlock(sub);
   if (blocked) return { error: fail(blocked) };
-  return { session, sub: sub! };
+  return { session, sub: sub ?? { status: "PENDING", equipmentLimit: 0 } };
 }
 
 class LimitError extends Error {}
@@ -103,6 +103,7 @@ export async function archiveEquipmentAction(id: string): Promise<ActionResult> 
 
 const isUnique = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
 const OTHER_INSTITUTION = "Este e-mail já está cadastrado em outra instituição.";
+const INVITE_MAIL_FAILED = "A pessoa foi adicionada, mas não conseguimos enviar o e-mail. Ela pode pedir o link em Entrar.";
 const ALREADY_MEMBER = "Esta pessoa já faz parte da equipe.";
 
 export async function inviteMemberAction(fd: FormData): Promise<ActionResult> {
@@ -136,17 +137,17 @@ export async function inviteMemberAction(fd: FormData): Promise<ActionResult> {
   }
   try {
     const token = await createLoginToken(userId);
-    await sendLoginLink(email, name, loginLinkUrl(token));
+    if (!(await sendLoginLink(email, name, loginLinkUrl(token)))) return fail(INVITE_MAIL_FAILED);
   } catch (e) {
     console.error("[escola] erro ao enviar convite:", e instanceof Error ? e.message : "falha");
-    return fail("A pessoa foi adicionada, mas não conseguimos enviar o e-mail. Ela pode pedir o link em Entrar.");
+    return fail(INVITE_MAIL_FAILED);
   }
   revalidatePath("/area-da-escola/equipe");
   return { ok: true };
 }
 
 export async function removeMemberAction(userId: string): Promise<ActionResult> {
-  const w = await writer(true);
+  const w = await writer(true, true);
   if (w.error) return w.error;
   if (String(userId) === w.session.user.id) return fail("Você não pode remover a si mesmo.");
   const { count } = await prisma.clientUser.updateMany({

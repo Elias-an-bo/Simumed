@@ -225,3 +225,36 @@ describe("próxima revisão", () => {
     await prisma.ticket.deleteMany({ where: { institutionId: { in: [id, other] } } });
   });
 });
+
+describe("convite e remoção: casos de borda", () => {
+  it("e-mail que falha (false) mostra o aviso de convite não enviado", async () => {
+    sent.mockResolvedValue(false);
+    const r = await inviteMemberAction(form({ name: "Pessoa Falha", email: `falha-${rnd()}@exemplo.com` }));
+    expect(r).toEqual({ ok: false, error: expect.stringContaining("A pessoa foi adicionada, mas não conseguimos enviar o e-mail") });
+    sent.mockResolvedValue(true);
+  });
+
+  it("dono com plano CANCELED ainda remove membro", async () => {
+    const id = await makeInstitution(5, "ACTIVE");
+    await prisma.subscription.updateMany({ where: { institutionId: id }, data: { status: "CANCELED" } });
+    const owner = await prisma.clientUser.create({ data: { institutionId: id, name: "Dono C", email: `dc-${rnd()}@exemplo.com`, role: "OWNER" } });
+    const m = await prisma.clientUser.create({ data: { institutionId: id, name: "Membro C", email: `mc-${rnd()}@exemplo.com`, role: "MEMBER" } });
+    current.value = sessionOf(id, owner.id);
+    expect(await removeMemberAction(m.id)).toEqual({ ok: true });
+    const u = await prisma.clientUser.findUniqueOrThrow({ where: { id: m.id } });
+    expect(u.removedAt).not.toBeNull();
+    expect(u.sessionVersion).toBe(1);
+    // convite continua bloqueado pelo plano
+    expect(await inviteMemberAction(form({ name: "Pessoa Nova", email: `x-${rnd()}@exemplo.com` }))).toMatchObject({ ok: false, error: expect.stringMatching(/Plano vencido/) });
+    current.value = sessionOf(ids.a, ids.ownerA);
+  });
+
+  it("membro não remove outro membro", async () => {
+    const m1 = await prisma.clientUser.create({ data: { institutionId: ids.a, name: "Membro Um", email: `m1-${rnd()}@exemplo.com`, role: "MEMBER" } });
+    const m2 = await prisma.clientUser.create({ data: { institutionId: ids.a, name: "Membro Dois", email: `m2-${rnd()}@exemplo.com`, role: "MEMBER" } });
+    current.value = sessionOf(ids.a, m1.id, "MEMBER");
+    expect(await removeMemberAction(m2.id)).toEqual({ ok: false, error: "Só o responsável da instituição pode fazer isso." });
+    expect((await prisma.clientUser.findUniqueOrThrow({ where: { id: m2.id } })).removedAt).toBeNull();
+    current.value = sessionOf(ids.a, ids.ownerA);
+  });
+});
