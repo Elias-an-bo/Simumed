@@ -228,7 +228,25 @@ for (const [nome, ic] of [["produtos", "Microscope"], ["manutencao", "Wrench"], 
   });
 }
 
-const ALL = [...kit, ...C1, ...C2, ...C3, S1, S2, S3, S4];
+const S5 = single(
+  "s5-plano-manutencao",
+  "ink",
+  `<div class="pad">${LOGO(true)}
+    <p class="eyebrow" style="margin-top:56px">Novo · Plano de Manutenção</p>
+    <h1 style="font-size:90px;margin-top:16px">O laboratório funcionando o ano inteiro</h1>
+    <ul class="list" style="margin-top:36px;gap:16px">${["2 revisões preventivas por ano", "Mão de obra dos reparos inclusa", "Peças com até 20% de desconto"].map((b) => `<li>${icon("CircleCheck", 44, 2)}${b}</li>`).join("")}</ul>
+    <div class="row3">${["SM-0015", "SM-0001", "SM-0273"].map((k) => `<div class="tile"><img src="${FOTO(k)}"></div>`).join("")}</div>
+    <div class="offer"><b>A partir de R$ 390/mês</b><span>Contratando até 19/12, a 1ª revisão fica reservada para janeiro</span></div>
+    <div class="sfoot"><span class="small" style="font-size:28px;color:rgb(255 255 255 / 75%)">WhatsApp (11) 97528-1770</span><span class="url" style="font-size:44px">simumed.com.br</span></div>
+  </div>`,
+  `.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;height:290px;margin-top:40px}
+   .row3 .tile img{padding:14px}
+   .offer{margin-top:34px;display:flex;flex-direction:column;gap:6px;background:rgb(70 214 194 / 14%);border:2px solid rgb(70 214 194 / 45%);border-radius:24px;padding:22px 28px}
+   .offer b{font-family:"Archivo";font-stretch:110%;font-weight:760;font-size:46px;color:#fff}
+   .offer span{font-size:28px;color:rgb(255 255 255 / 82%)}`,
+);
+
+const ALL = [...kit, ...C1, ...C2, ...C3, S1, S2, S3, S4, S5];
 
 (async () => {
   const filtro = process.argv[2] || "";
