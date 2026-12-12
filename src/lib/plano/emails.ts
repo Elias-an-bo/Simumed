@@ -24,9 +24,9 @@ export async function sendWelcome(to: string, name: string, tierName: string, ur
       p(`O Plano de Manutenção ${escapeHtml(tierName)} da sua instituição está ativo. Obrigado por confiar na Simumed.`) +
       p("Use o botão abaixo para entrar na área da escola, cadastrar seus equipamentos e abrir chamados.") +
       button(url, "Entrar na área da escola") +
-      p("O link vale por 15 minutos e pode ser usado uma única vez. Depois disso, peça um novo em /area-da-escola/entrar."),
+      p(`O link vale por 15 minutos e pode ser usado uma única vez. Depois disso, peça um novo em ${siteUrl()}/area-da-escola/entrar.`),
   );
-  const text = `Olá, ${name}.\n\nO Plano de Manutenção ${tierName} da sua instituição está ativo.\n\nEntre na área da escola pelo link abaixo (vale por 15 minutos e pode ser usado uma única vez):\n\n${url}\n\nDepois disso, peça um novo link em /area-da-escola/entrar.`;
+  const text = `Olá, ${name}.\n\nO Plano de Manutenção ${tierName} da sua instituição está ativo.\n\nEntre na área da escola pelo link abaixo (vale por 15 minutos e pode ser usado uma única vez):\n\n${url}\n\nDepois disso, peça um novo link em ${siteUrl()}/area-da-escola/entrar.`;
   return sendEmail({ to, subject: "Seu Plano de Manutenção está ativo — Simumed", html, text });
 }
 
@@ -125,6 +125,9 @@ const paymentsUrl = () => `${siteUrl()}/area-da-escola/pagamentos`;
 type RenewalInfo = { tierName: string; amountCents: number; dueAt: Date; invoiced: boolean };
 
 /** Parágrafo sobre como pagar: a instituição pública faturada não paga pelo site. */
+const lateWarning = (invoiced: boolean) =>
+  invoiced ? "Mantenha o pagamento em dia para não perder a cobertura do plano." : "Sem o pagamento, o plano expira pouco depois do vencimento.";
+
 const howToPay = (invoiced: boolean) =>
   invoiced
     ? "A Simumed enviará os documentos de cobrança. Você acompanha a fatura na área da escola."
@@ -150,11 +153,11 @@ export async function sendRenewalReminder(to: string, name: string, r: RenewalIn
   const html = layout(
     "Seu plano vence em breve",
     p(`Olá, ${escapeHtml(name)}.`) +
-      p(`A fatura de renovação de <strong>${formatBRL(r.amountCents)}</strong> do Plano de Manutenção ${escapeHtml(r.tierName)} vence em ${due} e ainda está em aberto. Sem o pagamento, o plano expira pouco depois do vencimento.`) +
+      p(`A fatura de renovação de <strong>${formatBRL(r.amountCents)}</strong> do Plano de Manutenção ${escapeHtml(r.tierName)} vence em ${due} e ainda está em aberto. ${lateWarning(r.invoiced)}`) +
       p(howToPay(r.invoiced)) +
       button(paymentsUrl(), "Ver a fatura"),
   );
-  const text = `Olá, ${name}.\n\nA fatura de renovação de ${formatBRL(r.amountCents)} do Plano de Manutenção ${r.tierName} vence em ${due} e ainda está em aberto. Sem o pagamento, o plano expira pouco depois do vencimento.\n\n${howToPay(r.invoiced)}\n\nVer a fatura: ${paymentsUrl()}`;
+  const text = `Olá, ${name}.\n\nA fatura de renovação de ${formatBRL(r.amountCents)} do Plano de Manutenção ${r.tierName} vence em ${due} e ainda está em aberto. ${lateWarning(r.invoiced)}\n\n${howToPay(r.invoiced)}\n\nVer a fatura: ${paymentsUrl()}`;
   return sendEmail({ to, subject: "Lembrete: renovação do Plano de Manutenção vence em breve — Simumed", html, text });
 }
 

@@ -22,6 +22,7 @@ export function CardForm({
   email,
   onSubmit,
   disabled,
+  submitLabel,
 }: {
   provider: string;
   publicKey: string | null;
@@ -30,6 +31,8 @@ export function CardForm({
   email: string;
   onSubmit: (card: CardResult) => Promise<void>;
   disabled?: boolean;
+  /** Texto do botão de envio (ex.: "Salvar cartão" na troca de cartão, que não cobra nada). Padrão: texto de pagamento. */
+  submitLabel?: string;
 }) {
   const [ready, setReady] = useState(false);
   const [testInstallments, setTestInstallments] = useState(1);
@@ -74,7 +77,7 @@ export function CardForm({
               }
             }}
           >
-            {busy && <Loader2 className="size-4 animate-spin" aria-hidden />} Pagar com cartão de teste
+            {busy && <Loader2 className="size-4 animate-spin" aria-hidden />} {submitLabel ?? "Pagar com cartão de teste"}
           </button>
         </div>
       </div>
@@ -93,7 +96,7 @@ export function CardForm({
       <CardPayment
         key={amountCents}
         initialization={{ amount: amountCents / 100, ...(/^\S+@\S+\.\S+$/.test(email) ? { payer: { email } } : {}) }}
-        customization={{ paymentMethods: { maxInstallments }, visual: { style: { theme: "default" } } }}
+        customization={{ paymentMethods: { maxInstallments }, visual: { style: { theme: "default" }, ...(submitLabel ? { texts: { formSubmit: submitLabel } } : {}) } }}
         locale="pt-BR"
         onReady={() => setReady(true)}
         onSubmit={async (data) => {

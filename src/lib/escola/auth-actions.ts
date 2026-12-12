@@ -46,7 +46,7 @@ export async function requestLoginLinkAction(_prev: LoginLinkState, fd: FormData
       }
     });
   } catch (e) {
-    console.error("[escola] erro ao enviar link de acesso:", e);
+    console.error("[escola] erro ao enviar link de acesso:", e instanceof Error ? e.message : "falha");
   }
   return SENT;
 }

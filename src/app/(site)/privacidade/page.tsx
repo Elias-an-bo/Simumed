@@ -70,7 +70,9 @@ export default async function PrivacyPage() {
       <h2>3. Área da escola (Plano de Manutenção)</h2>
       <p>Quando uma instituição contrata o Plano de Manutenção, ela passa a ter uma área restrita no site. Nela tratamos:</p>
       <ul>
-        <li><strong>Usuários da instituição:</strong> nome e e-mail do responsável e das pessoas que ele convida, e a data do último acesso. O acesso é por link enviado ao e-mail, sem senha.</li>
+        <li><strong>Usuários da instituição:</strong> nome e e-mail do responsável e das pessoas que ele convida, o telefone do responsável e a data do último acesso. O acesso é por link enviado ao e-mail, sem senha.</li>
+        <li><strong>Dados cadastrais da instituição:</strong> razão social, nome fantasia, CNPJ e endereço, usados no contrato, na cobrança e na nota fiscal.</li>
+        <li><strong>Aceite dos termos:</strong> versão aceita, data e hora e o endereço IP de quem aceitou, guardados como prova do aceite do contrato.</li>
         <li><strong>Equipamentos:</strong> tipo, nome, marca, modelo, número de série, local e o histórico de atendimentos, com peças e valores.</li>
         <li><strong>Chamados:</strong> título, descrição, mensagens trocadas com a equipe da Simumed e as fotos anexadas.</li>
       </ul>

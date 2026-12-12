@@ -8,6 +8,7 @@ import { getTicket } from "@/lib/escola/chamados";
 import { addMessageAction } from "@/lib/escola/chamados-actions";
 import { fmtDateTime, fmtDate } from "@/lib/escola/format";
 import { writeBlock } from "@/lib/escola/guard";
+import { dbInt } from "@/lib/plano/regras";
 import { getCurrentSubscription } from "@/lib/escola/queries";
 import { requireSchool } from "@/lib/escola/session";
 import { MESSAGE_AUTHOR_LABEL, TICKET_STATUS_LABEL, TICKET_TYPE_LABEL } from "@/lib/plano/labels";
@@ -17,8 +18,8 @@ export const metadata: Metadata = { title: "Chamado — área da escola", robots
 export default async function ChamadoPage({ params }: { params: Promise<{ numero: string }> }) {
   const { numero } = await params;
   const { institution } = await requireSchool();
-  const n = Number(numero);
-  if (!Number.isInteger(n)) notFound();
+  const n = dbInt(numero);
+  if (n == null) notFound();
   const [ticket, sub] = await Promise.all([getTicket(institution.id, n), getCurrentSubscription(institution.id)]);
   if (!ticket) notFound();
   const canWrite = writeBlock(sub) == null;

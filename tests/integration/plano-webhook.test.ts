@@ -9,6 +9,7 @@ const sendEmail = vi.fn();
 vi.mock("@/lib/email/send", async (orig) => ({ ...(await orig<typeof import("@/lib/email/send")>()), sendEmail: (...a: unknown[]) => sendEmail(...a) }));
 
 import { payMonthly, startSignup } from "@/lib/plano/assinar";
+import { unresolvedManualReviews } from "@/lib/plano/pendencias";
 import { handleAuthorizedPaymentNotification, handlePreapprovalNotification } from "@/lib/plano/webhook";
 import { signupSchema } from "@/lib/plano/schema";
 import { isValidCNPJ } from "@/lib/documents";
@@ -157,6 +158,18 @@ describe("webhook de preapproval", () => {
     expect(s.status).toBe("CANCELED");
     expect(s.mpPreapprovalId).toBeNull();
     expect(await events(subscriptionId, `orphan:${preId}`)).toHaveLength(1);
+  });
+
+  it("cobrança aprovada em assinatura CANCELED: revisão manual pendente e preapproval cancelada no provedor", async () => {
+    const { subscriptionId, preId } = await pendingSub();
+    await prisma.subscription.update({ where: { id: subscriptionId }, data: { status: "CANCELED", canceledAt: new Date() } });
+    stubAp({ id: "ap-late-" + tag, preapprovalId: preId });
+    const cancel = vi.spyOn(FakePaymentProvider.prototype, "cancelSubscription");
+    await handleAuthorizedPaymentNotification("ap-late-" + tag);
+    expect(cancel).toHaveBeenCalledWith(preId);
+    expect((await sub(subscriptionId)).status).toBe("CANCELED");
+    const pending = await unresolvedManualReviews();
+    expect(pending.some((e) => e.subscription.id === subscriptionId && e.message.includes("Estorne"))).toBe(true);
   });
 
   it("assinatura ligada a OUTRA preapproval: cancela a extra e não altera nada", async () => {

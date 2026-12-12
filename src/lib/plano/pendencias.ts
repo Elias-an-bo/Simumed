@@ -72,7 +72,7 @@ export async function getPendingCounts(now: Date): Promise<PendingCounts> {
     ticketsWithoutResponse(now),
     revisionsPending(now),
     prisma.subscription.count({ where: { status: "PAST_DUE" } }),
-    prisma.invoice.count({ where: { status: "OPEN", dueAt: { lt: now }, subscription: { status: { not: "CANCELED" } } } }),
+    prisma.invoice.count({ where: { status: "OPEN", dueAt: { lt: now }, subscription: { status: { in: ["ACTIVE", "PAST_DUE", "EXPIRED"] } } } }),
     prisma.invoice.count({ where: { status: "PAID", nfIssued: false } }),
     unresolvedManualReviews(),
   ]);

@@ -9,6 +9,7 @@ vi.mock("@/lib/email/send", async (orig) => ({ ...(await orig<typeof import("@/l
 
 import { activateSubscription, payMonthly, SignupError, startSignup } from "@/lib/plano/assinar";
 import { applyInvoicePayment, payInvoice } from "@/lib/plano/faturas";
+import { getPendingCounts, unresolvedManualReviews } from "@/lib/plano/pendencias";
 import { signupSchema } from "@/lib/plano/schema";
 import { isValidCNPJ } from "@/lib/documents";
 
@@ -113,7 +114,8 @@ describe("assinatura mensal no cartão", () => {
     expect(msg.html).toContain("Essencial");
     expect(msg.html).toContain("/area-da-escola/entrar/confirmar?t=");
     expect(msg.html).toContain("15 minutos");
-    expect(msg.html).toContain("/area-da-escola/entrar");
+    expect(msg.html).toMatch(/https?:\/\/[^"\s<]+\/area-da-escola\/entrar\./);
+    expect(msg.text).toMatch(/https?:\/\/\S+\/area-da-escola\/entrar\./);
   });
 
   it("duas chamadas simultâneas: uma ativa, a outra recebe busy; o provedor é chamado uma vez", async () => {
@@ -333,8 +335,56 @@ describe("cadastro da instituição", () => {
     await startSignup(input, "10.0.1.28");
     expect((await prisma.invoice.findUniqueOrThrow({ where: { id: first.invoiceId! } })).status).toBe("CANCELED");
     await applyInvoicePayment(first.invoiceId!, { id: "pay-late", status: "approved" });
-    const notes = await prisma.subscriptionEvent.findMany({ where: { subscriptionId: first.subscriptionId, type: "note" } });
-    expect(notes.some((n) => n.message.includes("estorne"))).toBe(true);
+    const reviews = await prisma.subscriptionEvent.findMany({ where: { subscriptionId: first.subscriptionId, type: "manual-review" } });
+    expect(reviews.some((n) => n.message.includes("Estorne"))).toBe(true);
+    // chega ao cartão e ao resumo diário: conta como revisão manual pendente
+    const unresolved = await unresolvedManualReviews();
+    expect(unresolved.some((e) => e.subscription.id === first.subscriptionId)).toBe(true);
+    expect((await getPendingCounts(new Date())).manualReview).toBeGreaterThanOrEqual(1);
+  });
+
+  it("substituir cancela também o plano EXPIRED e a fatura de renovação aberta; a fatura antiga não é mais paga", async () => {
+    const input = form({ billing: "ANNUAL" });
+    const old = await startSignup(input, "10.0.1.40");
+    await applyInvoicePayment(old.invoiceId!, { id: "pay-exp-1", status: "approved" });
+    await prisma.subscription.update({ where: { id: old.subscriptionId }, data: { status: "EXPIRED" } });
+    const renewal = await prisma.invoice.create({
+      data: { subscriptionId: old.subscriptionId, amountCents: 1000, periodStart: new Date(), periodEnd: new Date(Date.now() + 365 * 86_400_000), dueAt: new Date() },
+    });
+    const fresh = await startSignup(input, "10.0.1.41");
+    expect((await prisma.subscription.findUniqueOrThrow({ where: { id: old.subscriptionId } })).status).toBe("CANCELED");
+    expect((await prisma.invoice.findUniqueOrThrow({ where: { id: renewal.id } })).status).toBe("CANCELED");
+    await rejectsWith(payInvoice(renewal.id, "PIX"), "not-payable");
+    const live = await prisma.subscription.count({ where: { institutionId: (await prisma.subscription.findUniqueOrThrow({ where: { id: fresh.subscriptionId } })).institutionId, status: { in: ["PENDING", "ACTIVE", "PAST_DUE", "EXPIRED"] } } });
+    expect(live).toBe(1);
+  });
+
+  it("fatura vencida de plano PENDING não conta como pagamento em atraso", async () => {
+    const before = (await getPendingCounts(new Date())).pastDue;
+    const r = await startSignup(form({ billing: "ANNUAL" }), "10.0.1.43");
+    await prisma.invoice.update({ where: { id: r.invoiceId! }, data: { dueAt: new Date(Date.now() - 86_400_000) } });
+    expect((await getPendingCounts(new Date())).pastDue).toBe(before);
+    await prisma.subscription.update({ where: { id: r.subscriptionId }, data: { status: "ACTIVE" } });
+    expect((await getPendingCounts(new Date())).pastDue).toBe(before + 1);
+  });
+
+  it("lembrete de renovação de plano faturado não diz que o plano expira", async () => {
+    const { sendRenewalReminder } = await import("@/lib/plano/emails");
+    await sendRenewalReminder("a@exemplo.com", "Ana", { tierName: "Essencial", amountCents: 1000, dueAt: new Date(), invoiced: true });
+    await sendRenewalReminder("a@exemplo.com", "Ana", { tierName: "Essencial", amountCents: 1000, dueAt: new Date(), invoiced: false });
+    const [invoiced, card] = sendEmail.mock.calls.slice(-2).map((c) => c[0].text as string);
+    expect(invoiced).not.toContain("expira");
+    expect(card).toContain("expira");
+  });
+
+  it("segunda aprovação em fatura já paga mantém o primeiro paymentId e pede estorno", async () => {
+    const r = await startSignup(form({ billing: "ANNUAL" }), "10.0.1.42");
+    await applyInvoicePayment(r.invoiceId!, { id: "pay-first", status: "approved" });
+    await applyInvoicePayment(r.invoiceId!, { id: "pay-second", status: "approved" });
+    const inv = await prisma.invoice.findUniqueOrThrow({ where: { id: r.invoiceId! } });
+    expect(inv.paymentId).toBe("pay-first");
+    const reviews = await prisma.subscriptionEvent.findMany({ where: { subscriptionId: r.subscriptionId, type: "manual-review" } });
+    expect(reviews.some((e) => e.message.includes("pay-second") && e.message.includes("duplicidade"))).toBe(true);
   });
 
   it("faixa inexistente ou inativa: tier-unavailable", async () => {

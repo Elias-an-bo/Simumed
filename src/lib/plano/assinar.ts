@@ -67,16 +67,25 @@ export async function resolveInstitutionAndOwner(
   return { institution, user };
 }
 
-/** Cancela as assinaturas PENDING da instituição (e suas faturas abertas); devolve as que já existem no provedor. */
+/**
+ * Cancela as assinaturas PENDING da instituição e as EXPIRED (com as faturas abertas de ambas): uma nova assinatura
+ * as substitui, e uma fatura de renovação antiga não pode reviver um plano vencido ao lado da nova.
+ * Devolve as que já existem no provedor (cancelamento depois do commit).
+ */
 export async function replacePendingSubscriptions(tx: Tx, institutionId: string, now: Date) {
+  const old = { institutionId, status: { in: ["PENDING", "EXPIRED"] as SubscriptionStatus[] } };
   const replaced = await tx.subscription.findMany({
-    where: { institutionId, status: "PENDING", mpPreapprovalId: { not: null } },
+    where: { ...old, mpPreapprovalId: { not: null } },
     select: { id: true, mpPreapprovalId: true },
   });
-  await tx.invoice.updateMany({ where: { status: "OPEN", subscription: { institutionId, status: "PENDING" } }, data: { status: "CANCELED" } });
+  await tx.invoice.updateMany({ where: { status: "OPEN", subscription: old }, data: { status: "CANCELED" } });
   await tx.subscription.updateMany({
     where: { institutionId, status: "PENDING" },
     data: { status: "CANCELED", canceledAt: now, cancelReason: "substituída por nova tentativa" },
+  });
+  await tx.subscription.updateMany({
+    where: { institutionId, status: "EXPIRED" },
+    data: { status: "CANCELED", canceledAt: now, cancelReason: "substituída por nova assinatura" },
   });
   return replaced;
 }

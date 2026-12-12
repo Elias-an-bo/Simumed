@@ -1,7 +1,7 @@
 import type { TicketType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { sendTicketMessageToStore, sendTicketOpened } from "@/lib/plano/emails";
-import { coverage } from "@/lib/plano/regras";
+import { coverage, dbInt } from "@/lib/plano/regras";
 import { deleteTicketPhoto, prepareTicketPhoto, storeTicketPhoto } from "@/lib/storage";
 import { NOT_FOUND, type ActionResult, fail, writeBlock } from "./guard";
 import { getCurrentSubscription } from "./queries";
@@ -108,8 +108,8 @@ export async function addSchoolMessage(institutionId: string, userId: string, ti
   const blocked = writeBlock(await getCurrentSubscription(institutionId));
   if (blocked) return fail(blocked);
 
-  const number = Number(ticketNumber);
-  if (!Number.isInteger(number)) return fail(NOT_FOUND);
+  const number = dbInt(ticketNumber);
+  if (number == null) return fail(NOT_FOUND);
   const [ticket, user, institution] = await Promise.all([
     prisma.ticket.findFirst({ where: { number, institutionId }, select: { id: true, title: true } }),
     prisma.clientUser.findFirst({ where: { id: userId, institutionId, removedAt: null }, select: { name: true } }),

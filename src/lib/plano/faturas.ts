@@ -114,24 +114,29 @@ export async function applyInvoicePayment(
       if (!current && payment.status !== "approved") return false;
       const approved = payment.status === "approved";
       const becomesPaid = approved && inv.status === "OPEN";
-      await tx.invoice.update({
-        where: { id: invoiceId },
-        data: {
-          paymentStatus: payment.status,
-          ...(approved && !current ? { paymentId: payment.id } : {}),
-          ...(becomesPaid ? { status: "PAID", paidAt: new Date(), ...(opts.method ? { method: opts.method } : {}) } : {}),
-        },
-      });
-      if (approved && inv.status === "CANCELED") {
-        await tx.subscriptionEvent.create({
-          data: { subscriptionId: inv.subscriptionId, type: "note", message: `Atenção: pagamento aprovado em fatura ${inv.number} cancelada. Verifique e estorne se for o caso.` },
+      // segundo pagamento aprovado numa fatura já paga: mantém o id do primeiro (é o que se estorna se preciso)
+      const duplicate = approved && !current && inv.status === "PAID";
+      if (!duplicate) {
+        await tx.invoice.update({
+          where: { id: invoiceId },
+          data: {
+            paymentStatus: payment.status,
+            ...(approved && inv.paymentId !== payment.id ? { paymentId: payment.id } : {}),
+            ...(becomesPaid ? { status: "PAID", paidAt: new Date(), ...(opts.method ? { method: opts.method } : {}) } : {}),
+          },
         });
+      }
+      const review = (message: string) =>
+        tx.subscriptionEvent.create({ data: { subscriptionId: inv.subscriptionId, type: "manual-review", message } });
+      if (duplicate) {
+        await review(`Pagamento em duplicidade: a fatura ${inv.number} já estava paga (pagamento ${inv.paymentId ?? "sem id"}) e o pagamento ${payment.id} também foi aprovado. Estorne o pagamento ${payment.id}.`);
+      }
+      if (approved && inv.status === "CANCELED") {
+        await review(`Pagamento ${payment.id} aprovado em fatura ${inv.number} cancelada. Estorne o pagamento no Mercado Pago.`);
       }
       const sub = inv.subscription;
       if (approved && inv.status !== "CANCELED" && sub.status === "CANCELED") {
-        await tx.subscriptionEvent.create({
-          data: { subscriptionId: sub.id, type: "note", message: `Atenção: pagamento aprovado na fatura ${inv.number} de assinatura cancelada. Verifique e estorne se for o caso.` },
-        });
+        await review(`Pagamento ${payment.id} aprovado na fatura ${inv.number} de assinatura cancelada. Estorne o pagamento no Mercado Pago.`);
       }
       if (becomesPaid && sub.startedAt && sub.status !== "CANCELED" && sub.status !== "PENDING") {
         const end = sub.currentPeriodEnd && sub.currentPeriodEnd > inv.periodEnd ? sub.currentPeriodEnd : inv.periodEnd;

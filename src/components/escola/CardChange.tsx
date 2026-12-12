@@ -28,6 +28,7 @@ export function CardChange({
         maxInstallments={1}
         email={email}
         disabled={busy}
+        submitLabel="Salvar cartão"
         onSubmit={async (card) => {
           setBusy(true);
           setMsg(null);

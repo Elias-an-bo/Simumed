@@ -67,6 +67,7 @@ export async function applyAuthorizedPayment(subscriptionId: string, ap: Authori
   const approved = ap.paymentStatus === "approved";
   const failed = !approved && (ap.status === "recycling" || ap.paymentStatus === "rejected");
 
+  let canceledCharged = false;
   const changed = await prisma
     .$transaction(async (tx) => {
       await lockSubscription(tx, subscriptionId);
@@ -118,8 +119,9 @@ export async function applyAuthorizedPayment(subscriptionId: string, ap: Authori
         }
         if (sub.status === "CANCELED") {
           await tx.subscriptionEvent.create({
-            data: { subscriptionId, type: "note", message: `Atenção: cobrança ${ap.id} aprovada em assinatura cancelada. Verifique e estorne se for o caso.` },
+            data: { subscriptionId, type: "manual-review", message: `Cobrança ${ap.id} aprovada em assinatura cancelada. Estorne o pagamento no Mercado Pago.` },
           });
+          canceledCharged = true;
         }
       }
       if (Object.keys(data).length > 0) await tx.subscription.update({ where: { id: subscriptionId }, data });
@@ -130,6 +132,11 @@ export async function applyAuthorizedPayment(subscriptionId: string, ap: Authori
       throw e;
     });
 
+  if (canceledCharged) {
+    // o provedor ainda cobra uma assinatura que já foi cancelada aqui: encerra a preapproval (falha vira revisão manual)
+    const sub = await prisma.subscription.findUnique({ where: { id: subscriptionId }, select: { mpPreapprovalId: true } });
+    if (sub?.mpPreapprovalId) await cancelOrphan(subscriptionId, { id: sub.mpPreapprovalId, status: "authorized", externalReference: subscriptionId, nextPaymentDate: null });
+  }
   if (approved) await activateSubscription(subscriptionId, now);
 
   if (failed) {

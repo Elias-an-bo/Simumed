@@ -71,7 +71,7 @@ export default async function AdminHome() {
         {[
           ["Chamados sem resposta", plan.ticketsWithoutResponse, "passaram de 1 dia útil", "/admin/chamados?filtro=sem-resposta"],
           ["Revisões a agendar", plan.revisionsToSchedule, "preventivas esperadas no ano", "/admin/assinaturas?status=ACTIVE"],
-          ["Pagamentos em atraso", plan.pastDue, "assinaturas e faturas vencidas", "/admin/assinaturas?status=PAST_DUE"],
+          ["Pagamentos em atraso", plan.pastDue, "assinaturas e faturas vencidas", "/admin/assinaturas?atraso=1"],
           ["Notas fiscais a emitir", plan.invoicesWithoutNf, "faturas pagas sem nota", "/admin/assinaturas"],
         ].map(([k, v, hint, href]) => (
           <li key={String(k)}>

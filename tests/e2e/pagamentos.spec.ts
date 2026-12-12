@@ -27,7 +27,7 @@ test("escola vê a página de pagamentos, troca o cartão e cancela depois da pe
     await expect(page.getByRole("heading", { name: "Pagamentos" })).toBeVisible();
     await expect(page.getByText("Nenhuma fatura até agora.")).toBeVisible();
 
-    await page.getByRole("button", { name: "Pagar com cartão de teste" }).click();
+    await page.getByRole("button", { name: "Salvar cartão" }).click();
     await expect(page.getByText("Cartão atualizado. As próximas cobranças usarão o novo cartão.")).toBeVisible();
 
     page.once("dialog", (d) => void d.accept());

@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import type { TicketType } from "@/generated/prisma/client";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { addSchoolMessage, openTicket } from "./chamados";
-import { type ActionResult, fail } from "./guard";
+import { dbInt } from "@/lib/plano/regras";
+import { type ActionResult, fail, NOT_FOUND } from "./guard";
 import { requireSchool } from "./session";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -31,7 +32,9 @@ export async function openTicketAction(fd: FormData): Promise<ActionResult> {
 export async function addMessageAction(ticketNumber: number, fd: FormData): Promise<ActionResult> {
   const session = await requireSchool();
   if (!rateLimit(`chamado-msg:${session.institution.id}`, 60, 60 * 60_000)) return fail(TOO_MANY);
-  const r = await addSchoolMessage(session.institution.id, session.user.id, Number(ticketNumber), str(fd, "body"), photosOf(fd));
-  if (r.ok) revalidatePath(`/area-da-escola/chamados/${Number(ticketNumber)}`);
+  const number = dbInt(ticketNumber);
+  if (number == null) return fail(NOT_FOUND);
+  const r = await addSchoolMessage(session.institution.id, session.user.id, number, str(fd, "body"), photosOf(fd));
+  if (r.ok) revalidatePath(`/area-da-escola/chamados/${number}`);
   return r;
 }

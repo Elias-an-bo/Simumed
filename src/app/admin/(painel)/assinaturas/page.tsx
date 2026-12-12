@@ -1,24 +1,37 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { AdminTitle, SubscriptionStatusBadge, Tabs } from "@/components/admin/ui";
-import type { SubscriptionStatus } from "@/generated/prisma/client";
+import type { Prisma, SubscriptionStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { fmtDate } from "@/lib/escola/format";
 import { dbInt } from "@/lib/plano/regras";
 import { BILLING_LABEL, SUBSCRIPTION_STATUS_LABEL } from "@/lib/plano/labels";
 import { formatBRL } from "@/lib/money";
 
-export default async function SubscriptionsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
-  const { status, q } = await searchParams;
+export default async function SubscriptionsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; atraso?: string }> }) {
+  const { status, q, atraso } = await searchParams;
   const valid = status && status in SUBSCRIPTION_STATUS_LABEL ? (status as SubscriptionStatus) : undefined;
   const digits = (q ?? "").replace(/\D/g, "");
+  const filters: Prisma.SubscriptionWhereInput[] = [];
+  // mesma regra do cartão "Pagamentos em atraso": PAST_DUE, ou fatura aberta vencida de plano ACTIVE/PAST_DUE/EXPIRED
+  if (atraso === "1") {
+    filters.push({ OR: [{ status: "PAST_DUE" }, { status: { in: ["ACTIVE", "EXPIRED"] }, invoices: { some: { status: "OPEN", dueAt: { lt: new Date() } } } }] });
+  }
+  if (q) {
+    filters.push({
+      OR: [
+        { institution: { name: { contains: q, mode: "insensitive" } } },
+        { institution: { legalName: { contains: q, mode: "insensitive" } } },
+        ...(digits ? [{ institution: { cnpj: { contains: digits } } }] : []),
+        ...(dbInt(q) ? [{ number: dbInt(q)! }] : []),
+      ],
+    });
+  }
   const [subs, counts] = await Promise.all([
     prisma.subscription.findMany({
       where: {
         ...(valid ? { status: valid } : {}),
-        ...(q
-          ? { OR: [{ institution: { name: { contains: q, mode: "insensitive" } } }, { institution: { legalName: { contains: q, mode: "insensitive" } } }, ...(digits ? [{ institution: { cnpj: { contains: digits } } }] : []), ...(dbInt(q) ? [{ number: dbInt(q)! }] : [])] }
-          : {}),
+        AND: filters,
       },
       orderBy: { createdAt: "desc" },
       take: 100,
@@ -41,9 +54,10 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
         </div>
       </AdminTitle>
       <Tabs
-        active={valid ?? "all"}
+        active={atraso === "1" ? "atraso" : (valid ?? "all")}
         items={[
           { key: "all", href: "/admin/assinaturas", label: "Todas" },
+          { key: "atraso", href: "/admin/assinaturas?atraso=1", label: "Em atraso" },
           ...(["PAST_DUE", "ACTIVE", "PENDING", "EXPIRED", "CANCELED"] as SubscriptionStatus[]).map((s) => ({ key: s, href: `/admin/assinaturas?status=${s}`, label: SUBSCRIPTION_STATUS_LABEL[s], count: count(s) })),
         ]}
       />
